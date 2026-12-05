@@ -46,7 +46,7 @@ async function adminLogin(page: Page, admin: Admin) {
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible({ timeout: 20_000 });
 }
 
-test("parent buys KS3 6-pass (£79), admin marks paid, parent books a Saturday session a week+ ahead, dashboard shows 5 of 6 left", async ({
+test("parent buys KS3 6-pass (£79), admin marks paid, parent books a Saturday session a week+ ahead, dashboard shows 5 of 6 left", { tag: "@groups" }, async ({
   page,
   browser,
   baseURL,

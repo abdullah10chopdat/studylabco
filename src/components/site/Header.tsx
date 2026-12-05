@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { FALLBACK_EMAIL, MAIN_NAV, telHref } from "@/lib/site";
+import { FALLBACK_EMAIL, MAIN_NAV, telHref, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
 
 export type HeaderProps = {
+  /** The main navigation links (without Group Sessions while groups are off). */
+  nav?: NavItem[];
   /** Business email from settings; falls back to the static address. */
   email?: string;
   /** Business phone from settings; hidden when absent. */
@@ -32,7 +34,7 @@ function isCurrent(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Header({ email = FALLBACK_EMAIL, phone, area = "public" }: HeaderProps) {
+export function Header({ nav = MAIN_NAV, email = FALLBACK_EMAIL, phone, area = "public" }: HeaderProps) {
   const home = area === "public" ? null : AREA_LINK[area];
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
@@ -82,7 +84,7 @@ export function Header({ email = FALLBACK_EMAIL, phone, area = "public" }: Heade
 
         <nav aria-label="Main" className="ml-auto hidden xl:block">
           <ul className="flex items-center gap-1">
-            {MAIN_NAV.map((item) => {
+            {nav.map((item) => {
               const current = isCurrent(pathname, item.href);
               return (
                 <li key={item.href}>
@@ -144,7 +146,7 @@ export function Header({ email = FALLBACK_EMAIL, phone, area = "public" }: Heade
       >
         <nav aria-label="Main menu" className="mx-auto max-w-content px-5 py-4 sm:px-8">
           <ul className="flex flex-col">
-            {MAIN_NAV.map((item) => {
+            {nav.map((item) => {
               const current = isCurrent(pathname, item.href);
               return (
                 <li key={item.href}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { GroupList } from "@/components/site/GroupList";
 import { PageIntro, Section } from "@/components/site/PageIntro";
 import { bookHref, loadGroupSeries, loadUpcomingGroups, publicSettings } from "@/lib/public/data";
@@ -13,7 +14,10 @@ export const metadata = pageMetadata(
 );
 
 export default async function GroupsPage() {
-  const [settings, href, groups, series] = await Promise.all([publicSettings(), bookHref(), loadUpcomingGroups(new Date()), loadGroupSeries()]);
+  // While group sessions are switched off in Settings, there is nothing to show: send visitors to the 1-to-1 prices.
+  const settings = await publicSettings();
+  if (!settings.groupsEnabled) redirect("/lessons");
+  const [href, groups, series] = await Promise.all([bookHref(), loadUpcomingGroups(new Date()), loadGroupSeries()]);
   return (
     <>
       <PageIntro title="Group sessions">

@@ -26,6 +26,21 @@ describe("poundsToPence", () => {
   test.each(["", "-1", "abc", "1.234", "£5", "1e3"])("rejects %j", (t) => expect(poundsToPence(t)).toBeNull());
 });
 
+describe("groupsEnabled", () => {
+  test("round-trips on and off through the form", () => {
+    for (const on of [true, false]) {
+      const form = settingsToFormInput({ ...settings(), groupsEnabled: on }, privateSettings());
+      expect(form.groupsEnabled).toBe(on);
+      const res = parseSettingsInput(form);
+      expect(res.ok && res.settings.groupsEnabled).toBe(on);
+    }
+  });
+  test("anything other than true is off", () => {
+    const res = parseSettingsInput({ ...base(), groupsEnabled: "yes" as unknown as boolean });
+    expect(res.ok && res.settings.groupsEnabled).toBe(false);
+  });
+});
+
 describe("parseSettingsInput", () => {
   test("round-trips the current settings", () => {
     const res = parseSettingsInput(base());

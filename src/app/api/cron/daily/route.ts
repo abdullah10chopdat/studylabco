@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { groupsEnabled } from "@/lib/booking/data";
 import { runPassCron } from "@/lib/booking/pass-service";
 import { bankDetails, buildLines, loadBookings, loadPeople } from "@/lib/email/notifications";
 import { dueReminders } from "@/lib/email/reminders";
@@ -20,7 +21,7 @@ function authorised(request: Request): boolean {
 /**
  * Vercel Cron (07:00 daily). Sends due reminders and group-pass payment
  * reminders (all idempotent through email_log), marks expired passes, then
- * makes sure group sessions exist 12 weeks ahead. Doing a database round trip also keeps the Supabase project awake.
+ * makes sure group sessions exist 12 weeks ahead (only while group sessions are switched on). Doing a database round trip also keeps the Supabase project awake.
  */
 export async function GET(request: Request): Promise<Response> {
   if (!authorised(request)) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
@@ -95,6 +96,8 @@ export async function GET(request: Request): Promise<Response> {
   });
 
   await guard("group sessions", async () => {
+    // Nothing to generate while group sessions are switched off.
+    if (!(await groupsEnabled())) return;
     const until = addDays(londonDateOf(now), 84);
     const { data, error } = await c.rpc("ensure_group_sessions", { p_until: until });
     if (error) throw new Error(error.message);

@@ -3,7 +3,7 @@
  * `now` is pinned: Sunday 1 Nov 2026 09:00 GMT. Saturday (KS3) sessions start
  * 08:15 London and Sunday (GCSE) sessions 08:15 and 09:15.
  */
-import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { convertPassToCredit, markPassPaid } from "@/lib/admin/pass-ops";
 import { markNoShow, recordLateCancellation, tutorCancel } from "@/lib/admin/lifecycle";
 import { cancelSession, createOneOff } from "@/lib/admin/group-ops";
@@ -13,7 +13,7 @@ import { bookWithPass, buyPass, cancelPassForParent, runPassCron } from "@/lib/b
 import { businessInbox } from "@/lib/email/config";
 import { testOutbox } from "@/lib/email/send";
 import { mapBooking, type BookingRow } from "@/lib/supabase/mappers";
-import { closeDb, createChild, createUser, db, resetData } from "./setup";
+import { closeDb, createChild, createUser, db, resetData, setGroupsEnabled } from "./setup";
 
 const NOW = new Date("2026-11-01T09:00:00Z");
 const DAY = 86_400_000;
@@ -69,6 +69,9 @@ async function owed(): Promise<number> {
   return amountOwedPence((rows as BookingRow[]).map((r) => mapBooking({ ...r, starts_at: new Date(r.starts_at).toISOString() } as BookingRow)), [], new Date("2027-01-01T00:00:00Z"), 50);
 }
 
+// These suites prove the groups-on behaviour; groups-toggle.test.ts covers off.
+beforeAll(() => setGroupsEnabled(true));
+
 beforeEach(async () => {
   await resetData();
   parentId = (await createUser({ fullName: "Pat Parent" })).id;
@@ -81,7 +84,10 @@ beforeEach(async () => {
   testOutbox.length = 0;
 });
 afterEach(() => stdout.mockRestore());
-afterAll(closeDb);
+afterAll(async () => {
+  await setGroupsEnabled(false);
+  await closeDb();
+});
 
 describe("buying a pass", () => {
   test("buy pass → awaiting_payment, reference SLC-####", async () => {

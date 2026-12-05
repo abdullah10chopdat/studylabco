@@ -37,6 +37,7 @@ export const SETTINGS: Settings = {
   passPrices: { KS3: { "6": 7900, "10": 12600 }, GCSE: { "6": 10200, "10": 16200 } },
   passValidityMonths: 6,
   passMinNoticeDays: 7,
+  groupsEnabled: true,
 };
 
 const KINDS: BookingKind[] = ["assessment", "one_to_one"];

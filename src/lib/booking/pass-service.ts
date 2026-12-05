@@ -6,7 +6,7 @@ import { mapGroupSession, mapPass, type BookingRow, type GroupSessionRow, type P
 import { formatLondon } from "@/lib/format";
 import { addDays, londonDateOf, londonDateTime, londonWeekday } from "@/lib/time";
 import type { GroupSession, Pass, PassSessions } from "@/lib/types";
-import { db, loadFamily, loadGroupSessions, mapDbError, rollback, sessionBookable, type ServiceOptions } from "./data";
+import { db, groupsEnabled, loadFamily, loadGroupSessions, mapDbError, rollback, sessionBookable, type ServiceOptions } from "./data";
 import { checkEligibility } from "./eligibility";
 import { onBookingCreated } from "./notify";
 import { passInCoolingOff, passRemaining, passSessionValuePence, passUnusedValuePence, passUsable, sessionsNeeded } from "./pass";
@@ -70,6 +70,7 @@ export async function buyPass(
   opts: { now?: Date } = {},
 ): Promise<BuyPassResult> {
   const now = opts.now ?? new Date();
+  if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const family = await loadFamily(input.parentId, input.childId, now);
   if (!family) return { ok: false, reason: "child_not_found" };
   const eligibility = checkEligibility({
@@ -139,6 +140,7 @@ export type PassBookingInput =
  */
 export async function bookWithPass(input: PassBookingInput, opts: ServiceOptions = {}): Promise<BookingResult> {
   const now = opts.now ?? new Date();
+  if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const pass = await loadPassFor(input.parentId, input.passId);
   if (!pass || !pass.childId) return { ok: false, reason: "pass_not_found" };
   if (!passUsable(pass, now)) return { ok: false, reason: "pass_not_usable" };

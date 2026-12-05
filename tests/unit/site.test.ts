@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LEGAL_NAV, MAIN_NAV, TRUST_BADGES, telHref, whatsappHref } from "@/lib/site";
+import { LEGAL_NAV, MAIN_NAV, TRUST_BADGES, mainNav, telHref, whatsappHref } from "@/lib/site";
 
 describe("telHref", () => {
   test("converts a UK mobile to international format", () => {
@@ -30,6 +30,12 @@ describe("site navigation", () => {
   });
   test("main nav never mentions online lessons", () => {
     expect(MAIN_NAV.some((l) => /online/i.test(l.label))).toBe(false);
+  });
+  test("Group Sessions is in the main nav only while groups are switched on", () => {
+    expect(mainNav(true)).toEqual(MAIN_NAV);
+    expect(mainNav(true).map((l) => l.label)).toContain("Group Sessions");
+    expect(mainNav(false).map((l) => l.label)).not.toContain("Group Sessions");
+    expect(mainNav(false).map((l) => l.href)).toEqual(["/", "/about", "/lessons", "/faq", "/contact"]);
   });
   test("badge copy matches the spec", () => {
     expect(TRUST_BADGES.join(" · ")).toBe("Qualified Teacher (QTS) · Enhanced DBS Checked · All Exam Boards");

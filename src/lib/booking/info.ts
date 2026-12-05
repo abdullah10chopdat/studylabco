@@ -13,6 +13,8 @@ export interface InfoSettings {
   /** Group passes: how long one lasts once paid, and how far ahead its sessions are booked. */
   passValidityMonths: number;
   passMinNoticeDays: number;
+  /** Group sessions switched on in Settings. Off: no text mentions groups or passes. Defaults to on. */
+  groupsEnabled?: boolean;
 }
 
 type InfoType = "assessment" | "one_to_one" | "group" | "sunday_bundle" | "pass" | "pass_session";
@@ -25,7 +27,7 @@ const districts = (s: InfoSettings) => {
 export function typeInfo(type: InfoType, level: Level, s: InfoSettings): string {
   switch (type) {
     case "assessment":
-      return "Every new student starts with one Assessment Lesson: 60 minutes in person, ending with a 15-minute talk with you about goals. Once it has taken place and the tutor has approved your child, you can book 1-to-1 lessons and groups. Year 9 students always take the GCSE Assessment Lesson.";
+      return `Every new student starts with one Assessment Lesson: 60 minutes in person, ending with a 15-minute talk with you about goals. Once it has taken place and the tutor has approved your child, you can book ${s.groupsEnabled === false ? "1-to-1 lessons" : "1-to-1 lessons and groups"}. Year 9 students always take the GCSE Assessment Lesson.`;
     case "one_to_one":
       return level === "KS3"
         ? "A 60-minute lesson for your child on their own, at the KS3 price, planned around what they are learning at school."
@@ -56,8 +58,11 @@ export function locationInfo(location: LocationKind, s: InfoSettings): string {
   }
 }
 
-export const COOLING_OFF_INFO =
-  "By law you have 14 days from booking (or from buying a group pass) to change your mind, and cancelling in that time is always free. Ticking the box lets lessons start within those 14 days. A lesson that has already taken place cannot be cancelled. If you change your mind about a group pass within 14 days of buying it, unused sessions go back as account credit.";
+export function coolingOffInfo(groupsEnabled = true): string {
+  return `By law you have 14 days from booking${groupsEnabled ? " (or from buying a group pass)" : ""} to change your mind, and cancelling in that time is always free. Ticking the box lets lessons start within those 14 days. A lesson that has already taken place cannot be cancelled.${groupsEnabled ? " If you change your mind about a group pass within 14 days of buying it, unused sessions go back as account credit." : ""}`;
+}
+
+export const COOLING_OFF_INFO = coolingOffInfo(true);
 
 /** What a group pass is, in plain words (wizard and dashboard). */
 export function passInfo(level: Level, s: Pick<InfoSettings, "passValidityMonths" | "passMinNoticeDays">): string {
@@ -75,4 +80,8 @@ export function lateFeeInfo(s: Pick<InfoSettings, "lateFeePercent" | "cancellati
   return `Cancelling with at least ${s.cancellationNoticeHours} hours to go is free. With less than ${s.cancellationNoticeHours} hours to go, a late cancellation fee of ${s.lateFeePercent}% of the lesson price applies (never the home-visit travel fee). Cancelling inside your 14-day cooling-off period is always free.`;
 }
 
-export const CREDIT_INFO = `Credit is money we hold for you, for example when a lesson you had already paid for is cancelled for free, or when you cancel a group pass within 14 days of buying it (its unused sessions become credit). The tutor takes it off a future lesson. If you would rather have it back, email ${FALLBACK_EMAIL} and we will refund it to your bank account.`;
+export function creditInfo(groupsEnabled = true): string {
+  return `Credit is money we hold for you, for example when a lesson you had already paid for is cancelled for free${groupsEnabled ? ", or when you cancel a group pass within 14 days of buying it (its unused sessions become credit)" : ""}. The tutor takes it off a future lesson. If you would rather have it back, email ${FALLBACK_EMAIL} and we will refund it to your bank account.`;
+}
+
+export const CREDIT_INFO = creditInfo(true);

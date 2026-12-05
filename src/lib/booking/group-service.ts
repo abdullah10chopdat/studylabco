@@ -5,6 +5,7 @@ import { addDays, londonDateTime, londonWeekday } from "@/lib/time";
 import type { GroupSession, Level, Settings } from "@/lib/types";
 import {
   db,
+  groupsEnabled,
   loadFamily,
   loadGroupSessions,
   mapDbError,
@@ -112,6 +113,7 @@ export async function createGroupBooking(
   opts: ServiceOptions = {},
 ): Promise<BookingResult> {
   const now = opts.now ?? new Date();
+  if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const checked = await precheck(input, "group", now);
   if (!checked.ok) return checked;
   if (!UUID.test(input.sessionId)) return { ok: false, reason: "session_unavailable" };
@@ -138,6 +140,7 @@ export async function createSundayBundle(
   opts: ServiceOptions = {},
 ): Promise<BookingResult> {
   const now = opts.now ?? new Date();
+  if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const checked = await precheck(input, "sunday_bundle", now);
   if (!checked.ok) return checked;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || londonWeekday(input.date) !== 0) {

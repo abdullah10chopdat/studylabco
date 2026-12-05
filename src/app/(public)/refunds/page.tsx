@@ -15,6 +15,7 @@ export default async function RefundsPage() {
   const s = await publicSettings();
   const h = s.cancellationNoticeHours;
   const fee = `${s.lateFeePercent}%`;
+  const on = s.groupsEnabled;
   const rows: [string, string][] = [
     [
       `You cancel ${h} hours or more before the lesson`,
@@ -40,16 +41,20 @@ export default async function RefundsPage() {
     ["An emergency", "Tell us. The tutor can choose not to charge the fee."],
     [
       "The tutor cancels",
-      "You are not charged. Anything you have paid becomes account credit or is refunded, and a group pass session goes back on your pass.",
+      `You are not charged. Anything you have paid becomes account credit or is refunded${on ? ", and a group pass session goes back on your pass" : ""}.`,
     ],
-    [
-      "Your child misses a session booked with a group pass",
-      `Cancel with at least ${h} hours' notice and the session goes back on your pass. Later than that (call or email us), or a no-show, the session still goes back on your pass and a late cancellation fee of ${fee} of one session's value is due.`,
-    ],
-    [
-      "You cancel a group pass",
-      "Within 14 days of buying it, the value of the sessions you have not used becomes account credit (or nothing is owed if you had not paid). After that, unused sessions aren't refunded unless the tutor decides otherwise.",
-    ],
+    ...(on
+      ? ([
+          [
+            "Your child misses a session booked with a group pass",
+            `Cancel with at least ${h} hours' notice and the session goes back on your pass. Later than that (call or email us), or a no-show, the session still goes back on your pass and a late cancellation fee of ${fee} of one session's value is due.`,
+          ],
+          [
+            "You cancel a group pass",
+            "Within 14 days of buying it, the value of the sessions you have not used becomes account credit (or nothing is owed if you had not paid). After that, unused sessions aren't refunded unless the tutor decides otherwise.",
+          ],
+        ] as [string, string][])
+      : []),
     ["You have account credit and want the money back", `Email ${FALLBACK_EMAIL} and we will refund it to your bank account.`],
   ];
   return (
@@ -84,9 +89,11 @@ export default async function RefundsPage() {
         to go (by phone or email, as the website only cancels lessons at least {h} hours away) and more than 14 days after
         booking. It never includes the travel fee for a home visit. If a student does not attend without cancelling, the same{" "}
         {s.lateFeePercent}% fee is due, plus the travel fee for a home visit. There are no other charges. If you have already paid
-        in full, we keep the fee and the rest becomes account credit; if not, the fee is owed. For a group pass session the fee
-        is {s.lateFeePercent}% of one session&apos;s value (the pass price divided by its number of sessions). The tutor can
-        choose not to charge the fee.
+        in full, we keep the fee and the rest becomes account credit; if not, the fee is owed.
+        {on
+          ? ` For a group pass session the fee is ${s.lateFeePercent}% of one session's value (the pass price divided by its number of sessions).`
+          : null}{" "}
+        The tutor can choose not to charge the fee.
       </p>
 
       <h2>Refunds and credit</h2>
@@ -96,11 +103,11 @@ export default async function RefundsPage() {
           your credit on your account page.
         </li>
         <li>
-          Want it refunded to your bank account instead? Email <a href={`mailto:${FALLBACK_EMAIL}`}>{FALLBACK_EMAIL}</a>. This applies to
-          any credit, including credit from a group pass cancelled within 14 days of buying it.
+          Want it refunded to your bank account instead? Email <a href={`mailto:${FALLBACK_EMAIL}`}>{FALLBACK_EMAIL}</a>.
+          {on ? " This applies to any credit, including credit from a group pass cancelled within 14 days of buying it." : " This applies to any credit."}
         </li>
         <li>Credit refunds are paid to your bank account, normally within 14 days of asking.</li>
-        <li>Unused group pass sessions are not refunded as money, except as described above.</li>
+        {on ? <li>Unused group pass sessions are not refunded as money, except as described above.</li> : null}
         <li>
           Your 14-day cooling-off right is explained in our <Link href="/terms">Terms of Service</Link>.
         </li>

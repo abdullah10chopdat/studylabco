@@ -51,7 +51,7 @@ export function PassSection({ o, justBought }: { o: AccountOverview; justBought:
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
-              {v.bookable ? <ButtonLink href={`/account/book?pass=${v.pass.id}`}>Book a session</ButtonLink> : null}
+              {v.bookable && o.groupsEnabled ? <ButtonLink href={`/account/book?pass=${v.pass.id}`}>Book a session</ButtonLink> : null}
               {v.cancellable ? (
                 <CancelPass passId={v.pass.id} paid={v.pass.status === "active"} label={`${v.pass.level} group pass ${v.pass.paymentReference}`} />
               ) : null}

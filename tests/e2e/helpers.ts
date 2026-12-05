@@ -324,3 +324,9 @@ export async function deleteBookingsFor(parentId: string): Promise<void> {
   const passes = await service.from("passes").delete().eq("parent_id", parentId);
   if (passes.error) throw passes.error;
 }
+
+/** Switches group sessions on or off (settings.groups_enabled). Only specs that own the switch call this; see playwright.config.ts. */
+export async function setGroupsEnabled(on: boolean): Promise<void> {
+  const { error } = await serviceClient().from("settings").update({ groups_enabled: on }).eq("id", 1);
+  if (error) throw new Error(`Could not set groups_enabled: ${error.message}`);
+}

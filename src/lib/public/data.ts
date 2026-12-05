@@ -18,6 +18,8 @@ export interface SiteContact {
   address: string | null;
   /** The owner's name, only when set in Settings (R24). */
   ownerName: string | null;
+  /** Group sessions are switched on (Settings): decides whether the navigation links to them. */
+  groupsEnabled: boolean;
 }
 
 /** Business contact details for the header, footer and contact page; falls back to the email alone. */
@@ -29,10 +31,11 @@ export const siteContact = cache(async (): Promise<SiteContact> => {
       phone: s.businessPhone?.trim() || null,
       address: s.businessAddress?.trim() || null,
       ownerName: s.ownerName?.trim() || null,
+      groupsEnabled: s.groupsEnabled,
     };
   } catch (err) {
     console.error("site contact: settings unavailable", err);
-    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null };
+    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null, groupsEnabled: false };
   }
 });
 

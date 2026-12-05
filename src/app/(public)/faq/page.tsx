@@ -9,11 +9,14 @@ import { coolingOffSummary, passSummary } from "@/lib/public/price-info";
 import { GROUP_LEVEL_LABEL, lessonPrices, noticeDaysText, YEAR9_NOTE } from "@/lib/public/prices";
 import { FALLBACK_EMAIL } from "@/lib/site";
 
-export const metadata = pageMetadata(
-  "Common questions and answers",
-  "Plain-English answers about booking, prices, KS3, GCSE and Year 9, group passes, cancelling and the late cancellation fee, the 14-day cooling-off right, credit and refunds, paying, test results and safeguarding.",
-  "/faq",
-);
+export async function generateMetadata() {
+  const { groupsEnabled } = await publicSettings();
+  return pageMetadata(
+    "Common questions and answers",
+    `Plain-English answers about booking, prices, KS3, GCSE and Year 9, ${groupsEnabled ? "group passes, " : ""}cancelling and the late cancellation fee, the 14-day cooling-off right, credit and refunds, paying, test results and safeguarding.`,
+    "/faq",
+  );
+}
 
 type QA = { q: string; a: ReactNode };
 
@@ -26,6 +29,7 @@ export default async function FaqPage() {
   const h = s.cancellationNoticeHours;
   const fee = `${s.lateFeePercent}%`;
   const home = s.homeVisitsEnabled;
+  const on = s.groupsEnabled;
   const pass = (level: "KS3" | "GCSE", n: "6" | "10") => formatPence(s.passPrices[level][n]);
   const mail = (
     <a href={`mailto:${FALLBACK_EMAIL}`} className={link}>
@@ -57,15 +61,17 @@ export default async function FaqPage() {
         },
         {
           q: "What happens after it?",
-          a: "The tutor approves your child as a student, and you can then book 1-to-1 lessons, group sessions or a group pass from your account.",
+          a: on
+            ? "The tutor approves your child as a student, and you can then book 1-to-1 lessons, group sessions or a group pass from your account."
+            : "The tutor approves your child as a student, and you can then book 1-to-1 lessons from your account.",
         },
         {
           q: "How far ahead can I book?",
-          a: `Up to ${bookingWindowText(s.bookingWindowDays)} ahead, and at least ${s.minNoticeHours} hours before the lesson. Sessions with a group pass are booked at least ${noticeDaysText(s.passMinNoticeDays)} ahead.`,
+          a: `Up to ${bookingWindowText(s.bookingWindowDays)} ahead, and at least ${s.minNoticeHours} hours before the lesson.${on ? ` Sessions with a group pass are booked at least ${noticeDaysText(s.passMinNoticeDays)} ahead.` : ""}`,
         },
         {
           q: "Where do lessons take place?",
-          a: `At the tutor's place in Blackburn${home ? `, or at your home on Sundays (${areas} postcodes)` : ""}. The address is sent in your booking confirmation. Group sessions show their venue when you book.`,
+          a: `At the tutor's place in Blackburn${home ? `, or at your home on Sundays (${areas} postcodes)` : ""}. The address is sent in your booking confirmation.${on ? " Group sessions show their venue when you book." : ""}`,
         },
         ...(home
           ? [
@@ -92,14 +98,18 @@ export default async function FaqPage() {
               <li>
                 1-to-1 lesson: {formatPence(p.ks3OneToOne)} for KS3, {formatPence(p.oneToOne)} for GCSE.
               </li>
-              <li>
-                Group session: {formatPence(p.ks3Group)} for KS3, {formatPence(p.group)} for GCSE. The Sunday bundle (both Sunday
-                GCSE sessions) is {formatPence(p.sundayBundle)}.
-              </li>
-              <li>
-                Group passes: KS3 {pass("KS3", "6")} for 6 sessions or {pass("KS3", "10")} for 10; GCSE {pass("GCSE", "6")} for 6
-                or {pass("GCSE", "10")} for 10.
-              </li>
+              {on ? (
+                <>
+                  <li>
+                    Group session: {formatPence(p.ks3Group)} for KS3, {formatPence(p.group)} for GCSE. The Sunday bundle (both
+                    Sunday GCSE sessions) is {formatPence(p.sundayBundle)}.
+                  </li>
+                  <li>
+                    Group passes: KS3 {pass("KS3", "6")} for 6 sessions or {pass("KS3", "10")} for 10; GCSE {pass("GCSE", "6")} for
+                    6 or {pass("GCSE", "10")} for 10.
+                  </li>
+                </>
+              ) : null}
               {home ? <li>A home visit adds a {formatPence(p.travel)} travel fee.</li> : null}
             </ul>
           ),
@@ -132,10 +142,14 @@ export default async function FaqPage() {
           a: "Years 7 to 11. Years 7–8 are KS3 and Years 10–11 are GCSE. KS3 lessons cover KS3 Science; GCSE lessons cover Biology, Chemistry, Physics and Combined Science.",
         },
         { q: "My child is in Year 9. KS3 or GCSE?", a: YEAR9_NOTE },
-        {
-          q: "Which groups can my child join?",
-          a: `Groups are for one level. The KS3 groups are ${GROUP_LEVEL_LABEL.KS3}. The GCSE groups are ${GROUP_LEVEL_LABEL.GCSE}. When you book, you only see the groups for your child's level.`,
-        },
+        ...(on
+          ? [
+              {
+                q: "Which groups can my child join?",
+                a: `Groups are for one level. The KS3 groups are ${GROUP_LEVEL_LABEL.KS3}. The GCSE groups are ${GROUP_LEVEL_LABEL.GCSE}. When you book, you only see the groups for your child's level.`,
+              },
+            ]
+          : []),
         {
           q: "Which exam boards do you teach?",
           a: "AQA, Edexcel, OCR and WJEC/Eduqas at GCSE. Lessons follow your child's own specification, including its required practicals.",
@@ -146,7 +160,7 @@ export default async function FaqPage() {
         },
       ],
     },
-    {
+    ...(on ? [{
       id: "passes",
       title: "Group passes",
       items: [
@@ -172,7 +186,7 @@ export default async function FaqPage() {
           a: "Unused sessions aren't refunded as money. If you change your mind within 14 days of buying the pass, the sessions you haven't used become account credit, which you can ask us to refund. After the 14 days, unused sessions aren't refunded unless the tutor decides otherwise.",
         },
       ],
-    },
+    }] : []),
     {
       id: "cancelling",
       title: "Cancelling and the late cancellation fee",
@@ -201,7 +215,7 @@ export default async function FaqPage() {
         },
         {
           q: "What if the tutor has to cancel?",
-          a: "You are not charged. Anything you have paid becomes account credit or is refunded, and a session booked with a group pass goes back on your pass.",
+          a: `You are not charged. Anything you have paid becomes account credit or is refunded${on ? ", and a session booked with a group pass goes back on your pass" : ""}.`,
         },
         {
           q: "Where are the full rules?",
@@ -225,7 +239,7 @@ export default async function FaqPage() {
       id: "cooling-off",
       title: "Your 14-day cooling-off right",
       items: [
-        { q: "What is the cooling-off period?", a: coolingOffSummary(s) },
+        { q: "What is the cooling-off period?", a: coolingOffSummary(s, on) },
         {
           q: "Can lessons start within the 14 days?",
           a: "Yes. When you book, tick the box to ask for lessons to start within 14 days. You can still cancel any lesson that hasn't taken place yet free of charge, but a lesson that has already taken place can't be cancelled.",
@@ -242,7 +256,7 @@ export default async function FaqPage() {
       items: [
         {
           q: "How do I pay?",
-          a: "By bank transfer in advance, or by cash or bank transfer before the lesson starts. Group passes are paid by bank transfer. Each booking has its own payment reference. There is no card payment on the website.",
+          a: `By bank transfer in advance, or by cash or bank transfer before the lesson starts.${on ? " Group passes are paid by bank transfer." : ""} Each booking has its own payment reference. There is no card payment on the website.`,
         },
         {
           q: "Where do I find the bank details?",
@@ -250,7 +264,7 @@ export default async function FaqPage() {
         },
         {
           q: "What is account credit?",
-          a: "Money we hold for you, for example when a paid lesson is cancelled free of charge, or when you cancel a group pass within 14 days of buying it. You can see it on your account page, and the tutor uses it towards a future lesson.",
+          a: `Money we hold for you, for example when a paid lesson is cancelled free of charge${on ? ", or when you cancel a group pass within 14 days of buying it" : ""}. You can see it on your account page, and the tutor uses it towards a future lesson.`,
         },
         {
           q: "Can I have my credit refunded instead?",

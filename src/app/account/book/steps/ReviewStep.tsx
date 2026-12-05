@@ -5,7 +5,7 @@ import { FormError } from "@/components/auth/AuthCard";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { COOLING_OFF_INFO, lateFeeInfo } from "@/lib/booking/info";
+import { coolingOffInfo, lateFeeInfo } from "@/lib/booking/info";
 import { COOLING_OFF_TEXT, BookingFailureMessage } from "@/lib/booking/results";
 import { formatPence } from "@/lib/format";
 import { confirmBooking } from "../actions";
@@ -110,7 +110,7 @@ export function ReviewStep({ summary, settings }: { summary: Summary; settings: 
           label={COOLING_OFF_TEXT}
           className="flex-1 pt-2"
         />
-        <InfoTip label="the cooling-off period" text={COOLING_OFF_INFO} />
+        <InfoTip label="the cooling-off period" text={coolingOffInfo(settings.groupsEnabled)} />
       </div>
       <div>
         <Button size="lg" onClick={confirm} disabled={pending} aria-disabled={pending}>

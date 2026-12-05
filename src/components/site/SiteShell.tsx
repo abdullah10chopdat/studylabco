@@ -1,5 +1,6 @@
 import { Footer } from "@/components/site/Footer";
 import { Header, type HeaderArea } from "@/components/site/Header";
+import { mainNav } from "@/lib/site";
 import { siteContact } from "@/lib/public/data";
 
 /**
@@ -8,6 +9,7 @@ import { siteContact } from "@/lib/public/data";
  */
 export async function SiteShell({ children, area = "public" }: Readonly<{ children: React.ReactNode; area?: HeaderArea }>) {
   const contact = await siteContact();
+  const nav = mainNav(contact.groupsEnabled);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -16,11 +18,12 @@ export async function SiteShell({ children, area = "public" }: Readonly<{ childr
       >
         Skip to main content
       </a>
-      <Header email={contact.email} phone={contact.phone ?? undefined} area={area} />
+      <Header nav={nav} email={contact.email} phone={contact.phone ?? undefined} area={area} />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>
       <Footer
+        nav={nav}
         email={contact.email}
         phone={contact.phone ?? undefined}
         address={contact.address ?? undefined}

@@ -13,17 +13,20 @@ export default defineConfig({
   workers: 2,
   use: { baseURL: "http://localhost:3000", browserName: "chromium", launchOptions },
   projects: [
+    // Group sessions are switched off (the launch default) in these two, so they prove the 1-to-1-only site.
+    // Tests tagged @groups need them switched on and run in the "groups-*" projects below.
     {
       name: "iphone",
       testIgnore: /admin-(config|hours-terms)\.spec\.ts/,
+      grepInvert: /@groups/,
       use: {
         viewport: { width: 393, height: 852 },
         isMobile: true,
         hasTouch: true,
       },
     },
-    { name: "windows", testIgnore: /admin-(config|hours-terms)\.spec\.ts/, use: { viewport: { width: 1366, height: 768 } } },
-    // Changes shared settings (closed days, online switch, prices, feed token), so it runs alone,
+    { name: "windows", testIgnore: /admin-(config|hours-terms)\.spec\.ts/, grepInvert: /@groups/, use: { viewport: { width: 1366, height: 768 } } },
+    // Changes shared settings (closed days, online switch, prices, feed token, the groups switch), so it runs alone,
     // after the other projects. `--no-deps` runs just this one.
     {
       name: "config",
@@ -36,6 +39,29 @@ export default defineConfig({
       name: "config-hours",
       testMatch: /admin-hours-terms\.spec\.ts/,
       dependencies: ["config"],
+      use: { viewport: { width: 1366, height: 768 } },
+    },
+    // Switches group sessions ON for the "groups-*" projects and, as its teardown, back OFF once they have all finished.
+    {
+      name: "groups-on-setup",
+      testMatch: /groups-on\.setup\.ts/,
+      dependencies: ["config-hours"],
+      teardown: "groups-off-teardown",
+    },
+    { name: "groups-off-teardown", testMatch: /groups-off\.teardown\.ts/ },
+    // The tests tagged @groups (group sessions, Sunday bundles and group passes), with groups switched on.
+    {
+      name: "groups-iphone",
+      testIgnore: /admin-(config|hours-terms)\.spec\.ts/,
+      grep: /@groups/,
+      dependencies: ["groups-on-setup"],
+      use: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true },
+    },
+    {
+      name: "groups-windows",
+      testIgnore: /admin-(config|hours-terms)\.spec\.ts/,
+      grep: /@groups/,
+      dependencies: ["groups-on-setup"],
       use: { viewport: { width: 1366, height: 768 } },
     },
   ],

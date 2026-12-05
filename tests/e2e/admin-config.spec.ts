@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { londonDateOf } from "../../src/lib/time";
-import { createAdmin, createParent, deleteBookingsFor, login, seedChild, serviceClient, setBankDetails, totpCode, type Admin } from "./helpers";
+import { createAdmin, createParent, deleteBookingsFor, login, seedChild, serviceClient, setBankDetails, setGroupsEnabled, totpCode, type Admin } from "./helpers";
 
 /**
  * Admin calendar, groups, settings, calendar feed and backup. These tests
@@ -130,6 +130,9 @@ test.describe("calendar", () => {
 });
 
 test.describe("groups", () => {
+  // Group sessions are off by default; these tests need parents to see them.
+  test.beforeAll(() => setGroupsEnabled(true));
+  test.afterAll(() => setGroupsEnabled(false));
   const titles: string[] = [];
   test.afterEach(async () => {
     for (const t of titles.splice(0)) {
@@ -325,6 +328,7 @@ test.describe("settings", () => {
 
   test("changing group price in settings changes /lessons", async ({ page }) => {
     const before = (await service.from("settings").select("price_group_pence").single()).data!.price_group_pence as number;
+    await setGroupsEnabled(true);
     try {
       await page.goto("/lessons");
       await expect(page.getByTestId("price-group")).toHaveText("£18");
@@ -335,6 +339,7 @@ test.describe("settings", () => {
       await expect(page.locator("main").getByText("£19.50").first()).toBeVisible();
     } finally {
       await service.from("settings").update({ price_group_pence: before }).eq("id", 1);
+      await setGroupsEnabled(false);
     }
   });
 
@@ -383,7 +388,7 @@ test.describe("settings", () => {
     for (const name of ["Prices", "Pass prices", "Where lessons can happen", "Booking rules", "Business details", "Bank and teaching details", "Calendar link", "Backup"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     }
-    for (const toggle of ["Tutor's place", "Home visits", "Online"]) await expect(page.getByRole("checkbox", { name: toggle, exact: true })).toBeVisible();
+    for (const toggle of ["Tutor's place", "Home visits", "Online", "Group sessions"]) await expect(page.getByRole("checkbox", { name: toggle, exact: true })).toBeVisible();
     // Every settings field has an "i" button with a short explanation.
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save settings" }) });
     const fields = await form.locator("input:not([type=hidden]), textarea").count();
@@ -393,6 +398,73 @@ test.describe("settings", () => {
     await expect(form.getByText(/share of the lesson price owed for a late cancellation/)).toBeVisible();
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     expect(axe.violations).toEqual([]);
+  });
+});
+
+test.describe("group sessions switch", () => {
+  // One shared setting, changed in order: each test starts from "off" and puts it back in a finally.
+  test.describe.configure({ mode: "serial" });
+  test.beforeEach(() => setGroupsEnabled(false));
+  test.afterAll(() => setGroupsEnabled(false));
+
+  test("admin Groups explains when group sessions are off, and keeps working", async ({ page }) => {
+    await adminLogin(page);
+    await page.goto("/admin/groups");
+    const notice = page.getByTestId("groups-off-notice");
+    await expect(notice).toHaveText("Group sessions are switched off, so parents can't see or book these. Switch them on in Settings.");
+    await expect(notice.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/admin/settings");
+    await expect(page.getByRole("region", { name: "Add a weekly group" })).toBeVisible();
+    await setGroupsEnabled(true);
+    try {
+      await page.goto("/admin/groups");
+      await expect(page.getByRole("heading", { name: "Groups", level: 1 })).toBeVisible();
+      await expect(page.getByTestId("groups-off-notice")).toHaveCount(0);
+    } finally {
+      await setGroupsEnabled(false);
+    }
+  });
+
+  test("switching Group sessions on in Settings shows the Group Sessions link and the wizard's group types; off hides them again", async ({ page, browser }) => {
+    const { context, page: parentPage, firstName } = await parentWizard(browser, { approved: true });
+    const types = [/^Group session/, /^Group pass/];
+    try {
+      await parentPage.goto("/account/book");
+      await parentPage.getByRole("button", { name: new RegExp(`^${firstName} Parent`) }).click();
+      await expect(parentPage.getByRole("button", { name: /^1-to-1 lesson/ })).toBeVisible();
+      for (const t of types) await expect(parentPage.getByRole("button", { name: t })).toHaveCount(0);
+      await page.goto("/");
+      await expect(page.getByRole("link", { name: "Group Sessions" })).toHaveCount(0);
+
+      await adminLogin(page);
+      await page.goto("/admin/settings");
+      const toggle = page.getByRole("checkbox", { name: "Group sessions", exact: true });
+      await expect(toggle).not.toBeChecked();
+      await toggle.check();
+      await page.getByRole("button", { name: "Save settings" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+      expect((await service.from("settings").select("groups_enabled").single()).data?.groups_enabled).toBe(true);
+
+      await page.goto("/");
+      await expect(page.getByRole("link", { name: "Group Sessions" }).first()).toBeAttached();
+      await page.goto("/groups");
+      await expect(page).toHaveURL(/\/groups$/);
+      await parentPage.goto("/account/book");
+      await parentPage.getByRole("button", { name: new RegExp(`^${firstName} Parent`) }).click();
+      for (const t of types) await expect(parentPage.getByRole("button", { name: t })).toBeVisible();
+
+      await page.goto("/admin/settings");
+      await page.getByRole("checkbox", { name: "Group sessions", exact: true }).uncheck();
+      await page.getByRole("button", { name: "Save settings" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+      await page.goto("/groups");
+      await expect(page).toHaveURL(/\/lessons$/);
+      await parentPage.goto("/account/book");
+      await parentPage.getByRole("button", { name: new RegExp(`^${firstName} Parent`) }).click();
+      for (const t of types) await expect(parentPage.getByRole("button", { name: t })).toHaveCount(0);
+    } finally {
+      await setGroupsEnabled(false);
+      await context.close();
+    }
   });
 });
 

@@ -34,7 +34,7 @@ export function TypeStep({
         </Link>
       </>
     );
-  else if (child.approved) types = approvedTypes(child.level);
+  else if (child.approved) types = approvedTypes(child.level, settings.groupsEnabled);
   else if (child.assessmentBooked)
     notice = `${IneligibleMessage.assessment_already_booked} ${IneligibleMessage.not_approved}`;
   else types = ["assessment"];
@@ -58,7 +58,7 @@ export function TypeStep({
       ) : null}
       {types[0] === "assessment" ? (
         <p className="max-w-prose text-small text-navy-600">
-          1-to-1 lessons and group sessions open once the Assessment Lesson has taken place and the tutor has approved{" "}
+          {settings.groupsEnabled ? "1-to-1 lessons and group sessions open" : "1-to-1 lessons open"} once the Assessment Lesson has taken place and the tutor has approved{" "}
           {child.name.split(" ")[0]}.
         </p>
       ) : null}

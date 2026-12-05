@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Badge, TickIcon } from "@/components/ui/Badge";
-import { FALLBACK_EMAIL, LEGAL_NAV, MAIN_NAV, SITE_NAME, TRUST_BADGES, telHref } from "@/lib/site";
+import { FALLBACK_EMAIL, LEGAL_NAV, MAIN_NAV, SITE_NAME, TRUST_BADGES, telHref, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
 
 export type FooterProps = {
+  /** The main navigation links (without Group Sessions while groups are off). */
+  nav?: NavItem[];
   /** Business email from settings; falls back to the static address. */
   email?: string;
   /** Business phone from settings; hidden when absent. */
@@ -17,7 +19,7 @@ export type FooterProps = {
 const linkClass =
   "inline-flex min-h-11 items-center underline-offset-4 decoration-sky-300 hover:underline sm:min-h-9";
 
-export function Footer({ email = FALLBACK_EMAIL, phone, address, ownerName }: FooterProps) {
+export function Footer({ nav = MAIN_NAV, email = FALLBACK_EMAIL, phone, address, ownerName }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
@@ -48,7 +50,7 @@ export function Footer({ email = FALLBACK_EMAIL, phone, address, ownerName }: Fo
             Explore
           </h2>
           <ul className="mt-2 flex flex-col">
-            {MAIN_NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>
                   {item.label}

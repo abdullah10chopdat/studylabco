@@ -29,6 +29,7 @@ const HELP: Record<keyof SettingsFormInput, string> = {
   passGcse10: "What a parent pays upfront for 10 GCSE group sessions. The website shows the saving against 10 single GCSE sessions.",
   passValidityMonths: "How long a pass lasts, counted from the day you mark it paid. Sessions not booked and taken by then expire.",
   passMinNoticeDays: "How many days before a group session a parent must book it with a pass. 7 means at least a week ahead.",
+  groupsEnabled: "Switch on to offer group sessions and group passes to parents. While off, parents only see 1-to-1 lessons; you can still set up groups in Groups.",
   tutorPlaceEnabled: "Lets parents book lessons at your teaching address. They are confirmed straight away.",
   homeVisitsEnabled: "Lets parents request Sunday lessons at their home, in the postcode districts below. Each request waits for your approval.",
   onlineEnabled: "Lets parents book video lessons. While it is off, nothing on the public website mentions online lessons.",
@@ -75,7 +76,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormInput }) {
   );
   const money = (key: TextKey, label: string) => text(key, `${label} (£)`, { inputMode: "decimal" });
   const whole = (key: TextKey, label: string, hint?: ReactNode) => text(key, label, { inputMode: "numeric", hint });
-  const toggle = (key: "tutorPlaceEnabled" | "homeVisitsEnabled" | "onlineEnabled", label: string, description: string) => (
+  const toggle = (key: "tutorPlaceEnabled" | "homeVisitsEnabled" | "onlineEnabled" | "groupsEnabled", label: string, description: string) => (
     <div className="flex flex-wrap items-start gap-x-1">
       <Checkbox
         className="min-w-0 flex-1 pt-2.5"
@@ -136,6 +137,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormInput }) {
           {toggle("tutorPlaceEnabled", "Tutor's place", "Lessons at your teaching address.")}
           {toggle("homeVisitsEnabled", "Home visits", "You travel to the family. They need your approval.")}
           {toggle("onlineEnabled", "Online", "Lessons by video link.")}
+          {toggle("groupsEnabled", "Group sessions", "Group sessions and group passes for parents.")}
         </div>
       </Section>
 

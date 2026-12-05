@@ -77,6 +77,8 @@ export interface AccountOverview {
   /** How long a pass lasts once paid, and how far ahead its sessions are booked (Settings). */
   passValidityMonths: number;
   passMinNoticeDays: number;
+  /** Group sessions switched on in Settings; off, "Book a session" is not offered on passes. */
+  groupsEnabled: boolean;
 }
 
 const KIND_TITLE = { assessment: "Assessment Lesson", one_to_one: "1-to-1 lesson", group: "Group session" } as const;
@@ -205,6 +207,7 @@ export async function loadAccountOverview(parentId: string, now: Date = new Date
     bank,
     passValidityMonths: settings.passValidityMonths,
     passMinNoticeDays: settings.passMinNoticeDays,
+    groupsEnabled: settings.groupsEnabled,
   };
 }
 

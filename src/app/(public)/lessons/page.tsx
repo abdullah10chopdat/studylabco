@@ -11,11 +11,16 @@ import { priceInfo, passSummary } from "@/lib/public/price-info";
 import { GROUP_LEVEL_LABEL, groupTimesByDay, lessonPrices, noticeDaysText, passOffers, YEAR9_NOTE } from "@/lib/public/prices";
 import type { Level } from "@/lib/types";
 
-export const metadata = pageMetadata(
-  "Lessons and prices",
-  "KS3 and GCSE Science prices: the Assessment Lesson, 1-to-1 lessons, weekend group sessions and group passes, plus when lessons run and how new students get started.",
-  "/lessons",
-);
+export async function generateMetadata() {
+  const { groupsEnabled } = await publicSettings();
+  return pageMetadata(
+    "Lessons and prices",
+    groupsEnabled
+      ? "KS3 and GCSE Science prices: the Assessment Lesson, 1-to-1 lessons, weekend group sessions and group passes, plus when lessons run and how new students get started."
+      : "KS3 and GCSE Science prices: the Assessment Lesson and 1-to-1 lessons, plus when lessons run and how new students get started.",
+    "/lessons",
+  );
+}
 
 function list(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
@@ -24,7 +29,9 @@ function list(items: string[]): string {
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function LessonsPage() {
-  const [settings, href, series] = await Promise.all([publicSettings(), bookHref(), loadGroupSeries()]);
+  const [settings, href] = await Promise.all([publicSettings(), bookHref()]);
+  const groupsOn = settings.groupsEnabled;
+  const series = groupsOn ? await loadGroupSeries() : [];
   const p = lessonPrices(settings);
   const home = settings.homeVisitsEnabled;
   const place = settings.tutorPlaceEnabled;
@@ -87,12 +94,13 @@ export default async function LessonsPage() {
       detail: "60 minutes, one student, planned around what they are learning at school.",
       info: priceInfo.oneToOne("KS3"),
     }),
-    {
+    ...(groupsOn ? [{
       name: "Group session",
       detail: `${GROUP_LEVEL_LABEL.KS3}. 60 minutes${groupDays("KS3")}, in a group of up to ${settings.defaultGroupCapacity} students.`,
       prices: [{ label: "Per student", pence: p.ks3Group, testId: "price-ks3-group", info: { label: "the KS3 group session price", text: priceInfo.group("KS3") } }],
     },
     passRow("KS3", "price-ks3"),
+    ] : []),
   ];
 
   const gcseRows: PriceRow[] = [
@@ -110,7 +118,7 @@ export default async function LessonsPage() {
       detail: "60 minutes, one student, planned around their targets, exam board and tier.",
       info: priceInfo.oneToOne("GCSE"),
     }),
-    {
+    ...(groupsOn ? [{
       name: "Group session",
       detail: `${GROUP_LEVEL_LABEL.GCSE}. 60 minutes${groupDays("GCSE")}, in a group of up to ${settings.defaultGroupCapacity} students.`,
       prices: [{ label: "Per student", pence: p.group, testId: "price-group", info: { label: "the GCSE group session price", text: priceInfo.group("GCSE") } }],
@@ -123,6 +131,7 @@ export default async function LessonsPage() {
       ],
     },
     passRow("GCSE", "price-gcse"),
+    ] : []),
   ];
 
   /** "Saturday: KS3 only (Years 7–9) group session at 8:15am", one line per day and level. */
@@ -158,12 +167,13 @@ export default async function LessonsPage() {
         {home ? (
           <p className="mt-6 max-w-prose text-small text-navy-600">
             A home visit adds a {formatPence(p.travel)} travel fee, already included in the home visit prices above. Home visits
-            are on Sundays after the morning groups, for {areas} postcodes only, and are confirmed once the tutor has approved the
+            are on Sundays{groupsOn ? " after the morning groups" : ""}, for {areas} postcodes only, and are confirmed once the tutor has approved the
             request.
           </p>
         ) : null}
       </Section>
 
+      {groupsOn ? (
       <Section id="passes" title="How group passes work" tone="sky" intro={passSummary(settings)}>
         <ul className="flex max-w-prose list-disc flex-col gap-2 pl-5 text-navy-600">
           <li>A pass is for one child, at their level (KS3 or GCSE). Choose 6 or 10 sessions.</li>
@@ -190,6 +200,7 @@ export default async function LessonsPage() {
           </li>
         </ul>
       </Section>
+      ) : null}
 
       <Section id="times" title="When lessons run" intro={`Times change a little through the year. The booking calendar always shows the real free slots, up to ${bookingWindowText(settings.bookingWindowDays)} ahead.`}>
         <dl className="grid gap-6 md:grid-cols-2">
@@ -198,14 +209,17 @@ export default async function LessonsPage() {
             <dd className="text-navy-600">Early evening 1-to-1 and Assessment Lessons, after school.</dd>
           </div>
           <div className="border-l-2 border-sky-300 pl-4">
-            <dt className="font-display font-semibold">Weekends</dt>
+            <dt className="font-display font-semibold">{groupsOn ? "Weekends" : "Sundays"}</dt>
             <dd className="text-navy-600">
               {weekendLines.map((l) => (
                 <span key={l} className="block">
                   {l}.
                 </span>
               ))}
-              <span className="block">Sunday: 1-to-1 and Assessment Lessons after the morning groups{home ? ", including home visits" : ""}.</span>
+              <span className="block">
+                Sunday: 1-to-1 and Assessment Lessons{groupsOn ? " after the morning groups" : ""}
+                {home ? ", including home visits" : ""}.
+              </span>
             </dd>
           </div>
           <div className="border-l-2 border-sky-300 pl-4">
@@ -241,7 +255,10 @@ export default async function LessonsPage() {
               ),
             },
             { title: "Approval", body: "After the assessment, the tutor approves your child as a student." },
-            { title: "Book lessons", body: "Book 1-to-1 lessons, group sessions or a group pass, whenever suits you." },
+            {
+              title: "Book lessons",
+              body: groupsOn ? "Book 1-to-1 lessons, group sessions or a group pass, whenever suits you." : "Book 1-to-1 lessons whenever suits you.",
+            },
           ]}
         />
         <div className="mt-10">

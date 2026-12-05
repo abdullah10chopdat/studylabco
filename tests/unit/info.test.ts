@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COOLING_OFF_INFO, CREDIT_INFO, lateFeeInfo, locationInfo, typeInfo } from "@/lib/booking/info";
+import { COOLING_OFF_INFO, CREDIT_INFO, coolingOffInfo, creditInfo, lateFeeInfo, locationInfo, typeInfo } from "@/lib/booking/info";
 
 const s = {
   lateFeePercent: 50,
@@ -74,5 +74,32 @@ describe("info texts", () => {
   it("home visit text gives the travel fee and postcodes", () => {
     expect(locationInfo("home_visit", s)).toContain("£5");
     expect(locationInfo("home_visit", s)).toContain("BB1 and BB2");
+  });
+});
+
+describe("info texts while group sessions are switched off", () => {
+  const GROUPISH = /\bgroups?\b|\bpass(?:es)?\b|\bbundles?\b/i;
+  const off = { ...s, groupsEnabled: false };
+  it("the one-to-one texts never mention groups or passes", () => {
+    for (const level of ["KS3", "GCSE"] as const) {
+      expect(typeInfo("assessment", level, off)).not.toMatch(GROUPISH);
+      expect(typeInfo("one_to_one", level, off)).not.toMatch(GROUPISH);
+    }
+    expect(typeInfo("assessment", "KS3", off)).toContain("Year 9");
+    expect(lateFeeInfo(off)).not.toMatch(GROUPISH);
+    for (const l of ["tutor_place", "home_visit", "online"] as const) expect(locationInfo(l, off)).not.toMatch(GROUPISH);
+  });
+  it("cooling-off and credit texts drop the pass wording but keep the rules", () => {
+    expect(coolingOffInfo(false)).not.toMatch(GROUPISH);
+    expect(coolingOffInfo(false)).toContain("14 days");
+    expect(coolingOffInfo(false)).toMatch(/free/);
+    expect(creditInfo(false)).not.toMatch(GROUPISH);
+    expect(creditInfo(false)).toMatch(/refund it to your bank account/);
+  });
+  it("the constants are the groups-on wording", () => {
+    expect(COOLING_OFF_INFO).toBe(coolingOffInfo(true));
+    expect(CREDIT_INFO).toBe(creditInfo(true));
+    expect(typeInfo("assessment", "GCSE", { ...s, groupsEnabled: true })).toMatch(/1-to-1 lessons and groups/);
+    expect(typeInfo("assessment", "GCSE", s)).toMatch(/1-to-1 lessons and groups/);
   });
 });

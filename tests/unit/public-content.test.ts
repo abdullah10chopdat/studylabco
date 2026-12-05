@@ -111,6 +111,11 @@ describe("plain-English explanations", () => {
     s.passValidityMonths = 3;
     expect(passSummary(s)).toContain("at least 10 days ahead — within 3 months");
   });
+  it("the 14-day right drops the pass wording while group sessions are off", () => {
+    expect(coolingOffSummary(fixtureSettings(), false)).toBe(
+      "By law, you have 14 days after booking to change your mind. Cancel within those 14 days and it's free — even if the lesson is less than 48 hours away.",
+    );
+  });
   it("never says fine, penalty or waiver", () => {
     const s = fixtureSettings();
     const texts = [

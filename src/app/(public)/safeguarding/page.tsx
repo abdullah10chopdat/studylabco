@@ -50,11 +50,15 @@ export default async function SafeguardingPage() {
         </>
       ) : null}
 
-      <h2>Group sessions</h2>
-      <p>
-        Groups have a fixed maximum size and a register of who has booked. Please let us know who will drop off and collect your
-        child.
-      </p>
+      {s.groupsEnabled ? (
+        <>
+          <h2>Group sessions</h2>
+          <p>
+            Groups have a fixed maximum size and a register of who has booked. Please let us know who will drop off and collect
+            your child.
+          </p>
+        </>
+      ) : null}
 
       <h2>If there is a concern</h2>
       <p>

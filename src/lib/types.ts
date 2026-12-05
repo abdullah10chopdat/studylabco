@@ -61,6 +61,8 @@ export interface Settings {
   passPrices: PassPrices;
   passValidityMonths: number;
   passMinNoticeDays: number;
+  /** Group sessions and group passes are offered to parents only while this is on. */
+  groupsEnabled: boolean;
 }
 
 export interface Child {

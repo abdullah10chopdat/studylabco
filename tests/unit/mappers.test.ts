@@ -41,6 +41,7 @@ const row = {
   pass_prices: { KS3: { "6": 7900, "10": 12600 }, GCSE: { "6": 10200, "10": 16200 } },
   pass_validity_months: 6,
   pass_min_notice_days: 7,
+  groups_enabled: false,
 };
 
 describe("mapSettings", () => {
@@ -72,6 +73,8 @@ describe("mapSettings", () => {
     expect(s.passPrices.GCSE[10]).toBe(16200);
     expect(s.passValidityMonths).toBe(6);
     expect(s.passMinNoticeDays).toBe(7);
+    expect(s.groupsEnabled).toBe(false);
+    expect(mapSettings({ ...row, groups_enabled: true }).groupsEnabled).toBe(true);
     expect(settingsPatchToRow({ lateFeePercent: 25, passValidityMonths: 3 })).toEqual({ late_fee_percent: 25, pass_validity_months: 3 });
   });
 

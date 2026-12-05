@@ -70,6 +70,8 @@ export interface WizardSettings {
   groupVenue: string | null;
   /** Locations a parent may choose for 1-to-1 lessons, in display order. */
   lessonLocations: LocationKind[];
+  /** Group sessions and passes are switched on in Settings; off, the wizard offers 1-to-1 only. */
+  groupsEnabled: boolean;
 }
 
 export interface WizardData {

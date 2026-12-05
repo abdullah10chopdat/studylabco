@@ -10,6 +10,7 @@ export interface SettingsFormInput {
   tutorPlaceEnabled: boolean;
   homeVisitsEnabled: boolean;
   onlineEnabled: boolean;
+  groupsEnabled: boolean;
   cancellationNoticeHours: string;
   bookingWindowDays: string;
   minNoticeHours: string;
@@ -148,6 +149,7 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
     },
     passValidityMonths: whole("passValidityMonths", "Pass validity", 1, 24),
     passMinNoticeDays: whole("passMinNoticeDays", "Pass booking notice", 0, 30),
+    groupsEnabled: input.groupsEnabled === true,
   };
   const priv = {
     bankAccountName: optional("bankAccountName", "The account name"),
@@ -172,6 +174,7 @@ export function settingsToFormInput(s: Settings, p: PrivateSettings): SettingsFo
     tutorPlaceEnabled: s.tutorPlaceEnabled,
     homeVisitsEnabled: s.homeVisitsEnabled,
     onlineEnabled: s.onlineEnabled,
+    groupsEnabled: s.groupsEnabled,
     cancellationNoticeHours: String(s.cancellationNoticeHours),
     bookingWindowDays: String(s.bookingWindowDays),
     minNoticeHours: String(s.minNoticeHours),

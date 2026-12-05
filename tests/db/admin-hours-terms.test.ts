@@ -54,7 +54,7 @@ describe("teaching hours", () => {
   });
   test("home_visit on Tuesday refused, on Sunday allowed", async () => {
     expect((await saveAvailabilityRule(rule({ weekday: 2, locations: ["home_visit"] }))).ok).toBe(false);
-    expect((await saveAvailabilityRule(rule({ weekday: 0, startTime: "08:00", endTime: "10:00", locations: ["home_visit"] }))).ok).toBe(true);
+    expect((await saveAvailabilityRule(rule({ weekday: 0, startTime: "17:30", endTime: "19:30", locations: ["home_visit"] }))).ok).toBe(true);
   });
   test("overlapping term rule on Monday refused", async () => {
     // Seeded term Monday is 17:00-20:00.

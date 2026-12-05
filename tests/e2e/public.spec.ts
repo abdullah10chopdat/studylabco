@@ -126,7 +126,7 @@ test("about lists Jamiatul Ilm Wal Huda, Clitheroe Royal Grammar School Sixth Fo
   expect(text).not.toMatch(/\b(he|she|him|her|his|hers)\b/i);
 });
 
-test("lessons shows every price from settings and the new-student steps", async ({ page }) => {
+test("lessons shows every price from settings and the new-student steps", { tag: "@groups" }, async ({ page }) => {
   const { data: s } = await service.from("settings").select("*").single();
   const gbp = (p: number) => `£${Math.floor(p / 100)}${p % 100 ? `.${String(p % 100).padStart(2, "0")}` : ""}`;
   await page.goto("/lessons");
@@ -154,16 +154,27 @@ test("lessons shows every price from settings and the new-student steps", async 
   await expect(steps).toContainText("15-minute talk");
 });
 
-test("groups lists upcoming sessions with seats left and a booking link", async ({ page }) => {
+test("groups lists upcoming sessions with seats left and a booking link", { tag: "@groups" }, async ({ page }) => {
   await page.goto("/groups");
   const items = page.getByRole("list", { name: "Upcoming group sessions" }).getByRole("listitem");
   await expect(items.first()).toBeVisible();
-  const first = items.first();
+  // The Saturday KS3 group (which sessions come first depends on the day the test runs).
+  const first = items.filter({ hasText: "Saturday" }).first();
   await expect(first).toContainText(/\d+ seats? left|Full/);
   await expect(first).toContainText("Years 7–9");
   await expect(first).toContainText("Location confirmed on booking");
   await expect(first).toContainText("£14");
   await expect(first.getByRole("link", { name: /^Book a seat/ })).toHaveAttribute("href", /\/signup|\/account\/book/);
+});
+
+test("with groups on: the Group Sessions link is in the nav and /groups passes axe", { tag: "@groups" }, async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Group Sessions" }).first()).toBeAttached();
+  await settled(page, "/groups");
+  await expect(page).toHaveURL(/\/groups$/);
+  await expect(page.locator("h1")).toHaveText("Group sessions");
+  const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(axe.violations).toEqual([]);
 });
 
 test("contact form sends and shows thanks", async ({ page }) => {
@@ -243,7 +254,7 @@ test("no testimonials section at launch", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /testimonial|what parents say|reviews/i })).toHaveCount(0);
 });
 
-test("robots and sitemap keep private areas out", async ({ request }) => {
+test("robots and sitemap keep private areas out", { tag: "@groups" }, async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   for (const p of ["/account", "/admin", "/test-harness", "/api"]) expect(robots).toContain(`Disallow: ${p}`);
   expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
@@ -253,7 +264,7 @@ test("robots and sitemap keep private areas out", async ({ request }) => {
 });
 
 test.describe("v2 content (V8)", () => {
-  test("lessons shows KS3 assessment £7.50, 1-to-1 £20, group £14, passes £79/£126 and GCSE passes £102/£162", async ({ page }) => {
+  test("lessons shows KS3 assessment £7.50, 1-to-1 £20, group £14, passes £79/£126 and GCSE passes £102/£162", { tag: "@groups" }, async ({ page }) => {
     await page.goto("/lessons");
     const main = page.locator("main");
     const ks3 = main.getByRole("list", { name: "KS3 prices" });
@@ -284,7 +295,7 @@ test.describe("v2 content (V8)", () => {
     expect(axe.violations).toEqual([]);
   });
 
-  test("faq titled Common questions and answers with mailto studylabco123@gmail.com", async ({ page }) => {
+  test("faq titled Common questions and answers with mailto studylabco123@gmail.com", { tag: "@groups" }, async ({ page }) => {
     await page.goto("/faq");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Common questions and answers");
     expect(await page.title()).toBe("Common questions and answers | Study Lab Co");
@@ -302,7 +313,7 @@ test.describe("v2 content (V8)", () => {
     await expect(end.getByRole("link", { name: "studylabco123@gmail.com" })).toHaveAttribute("href", "mailto:studylabco123@gmail.com");
   });
 
-  test("terms mention 50% late cancellation fee and call or email inside 48 hours", async ({ page }) => {
+  test("terms mention 50% late cancellation fee and call or email inside 48 hours", { tag: "@groups" }, async ({ page }) => {
     for (const path of ["/terms", "/refunds"]) {
       await page.goto(path);
       const text = (await allText(page)).replace(/\s+/g, " ");
@@ -330,7 +341,7 @@ test.describe("v2 content (V8)", () => {
     expect((await allText(page)).replace(/\s+/g, " ")).toMatch(/refunded to your bank account instead/);
   });
 
-  test("Saturday group labelled KS3 only (Years 7–9)", async ({ page }) => {
+  test("Saturday group labelled KS3 only (Years 7–9)", { tag: "@groups" }, async ({ page }) => {
     await page.goto("/groups");
     const saturday = page.getByRole("list", { name: "Upcoming group sessions" }).getByRole("listitem").filter({ hasText: "Saturday" }).first();
     await expect(saturday).toContainText("KS3 only (Years 7–9)");

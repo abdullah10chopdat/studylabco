@@ -51,6 +51,11 @@ function fail(what: string, error: { message: string }): never {
   throw new Error(`${what}: ${error.message}`);
 }
 
+/** Whether group sessions and group passes are switched on (Settings). The group services refuse while off. */
+export async function groupsEnabled(): Promise<boolean> {
+  return (await getSettings()).groupsEnabled;
+}
+
 /** Everything the eligibility check needs about one parent and child. */
 export interface Family {
   settings: Settings;
@@ -117,13 +122,16 @@ export interface SlotData {
 /**
  * Calendar data for London dates fromDate..toDate, loaded with the service
  * client (blocked tables are admin-only). Busy = active 1-to-1/assessment
- * bookings [starts_at, busy_until) plus scheduled group sessions.
+ * bookings [starts_at, busy_until) plus scheduled group sessions. While group
+ * sessions are switched off, an empty session does not block 1-to-1 lessons
+ * (parents cannot book it); only sessions that already have a seat do.
  */
 export async function loadSlotData(fromDate: string, toDate: string): Promise<SlotData> {
   const c = db();
   // A day either side covers buffers that straddle midnight.
   const from = londonDateTime(addDays(fromDate, -1), "00:00").toISOString();
   const to = londonDateTime(addDays(toDate, 2), "00:00").toISOString();
+  const groupsEnabled = (await getSettings()).groupsEnabled;
   const [rules, terms, blocks, blockRules, bookings, sessions] = await Promise.all([
     c.from("availability_rules").select("id, period, weekday, start_time, end_time, kinds, locations"),
     c.from("term_periods").select("id, label, starts_on, ends_on"),
@@ -131,8 +139,7 @@ export async function loadSlotData(fromDate: string, toDate: string): Promise<Sl
     c.from("blocked_rules").select("id, weekday, start_time, end_time, valid_from, valid_to, reason"),
     c
       .from("bookings")
-      .select("starts_at, busy_until")
-      .neq("kind", "group")
+      .select("starts_at, busy_until, kind")
       .in("status", [...ACTIVE_STATUSES])
       .lt("starts_at", to)
       .gt("busy_until", from),
@@ -141,12 +148,12 @@ export async function loadSlotData(fromDate: string, toDate: string): Promise<Sl
   for (const [what, r] of Object.entries({ rules, terms, blocks, blockRules, bookings, sessions })) {
     if (r.error) fail(`Could not load ${what}`, r.error);
   }
+  // Seats on a group session are covered by the session itself while groups are on.
   const busy: Interval[] = [
-    ...(bookings.data as { starts_at: string; busy_until: string }[]).map((b) => ({
-      start: new Date(b.starts_at),
-      end: new Date(b.busy_until),
-    })),
-    ...(sessions.data as { starts_at: string; ends_at: string }[]).map((s) => ({
+    ...(bookings.data as { starts_at: string; busy_until: string; kind: string }[])
+      .filter((b) => !groupsEnabled || b.kind !== "group")
+      .map((b) => ({ start: new Date(b.starts_at), end: new Date(b.busy_until) })),
+    ...(groupsEnabled ? (sessions.data as { starts_at: string; ends_at: string }[]) : []).map((s) => ({
       start: new Date(s.starts_at),
       end: new Date(s.ends_at),
     })),

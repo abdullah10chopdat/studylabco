@@ -2,7 +2,15 @@ import { formatPence } from "@/lib/format";
 import { Steps } from "./Steps";
 
 /** The home page's three steps from first visit to regular lessons. */
-export function HowItWorks({ assessmentPence, ks3AssessmentPence }: { assessmentPence: number; ks3AssessmentPence: number }) {
+export function HowItWorks({
+  assessmentPence,
+  ks3AssessmentPence,
+  groupsEnabled = false,
+}: {
+  assessmentPence: number;
+  ks3AssessmentPence: number;
+  groupsEnabled?: boolean;
+}) {
   return (
     <Steps
       label="How it works"
@@ -24,7 +32,11 @@ export function HowItWorks({ assessmentPence, ks3AssessmentPence }: { assessment
         },
         {
           title: "Book regular lessons",
-          body: <>Once your child is approved, choose 1-to-1 lessons or group sessions one at a time, or save with a group pass.</>,
+          body: groupsEnabled ? (
+            <>Once your child is approved, choose 1-to-1 lessons or group sessions one at a time, or save with a group pass.</>
+          ) : (
+            <>Once your child is approved, book 1-to-1 lessons from your account whenever suits you.</>
+          ),
         },
       ]}
     />

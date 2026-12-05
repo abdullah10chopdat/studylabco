@@ -152,21 +152,24 @@ describe("seed", () => {
     ]);
   });
 
-  test("seed: Sunday rules allow home visits 10:30–17:30 in term and holiday", async () => {
+  test("seed: Sunday rules allow home visits 08:30–10:30 and 10:30–17:30 in term and holiday", async () => {
     const { rows } = await db.query(
       `select period::text, start_time::text as start, end_time::text as end,
               locations::text[] as locations
-         from availability_rules where weekday = 0 order by period`,
+         from availability_rules where weekday = 0 order by period, start_time`,
     );
+    const all = ["tutor_place", "home_visit", "online"];
     expect(rows).toEqual([
-      { period: "holiday", start: "10:30:00", end: "17:30:00", locations: ["tutor_place", "home_visit", "online"] },
-      { period: "term", start: "10:30:00", end: "17:30:00", locations: ["tutor_place", "home_visit", "online"] },
+      { period: "holiday", start: "08:30:00", end: "10:30:00", locations: all },
+      { period: "holiday", start: "10:30:00", end: "17:30:00", locations: all },
+      { period: "term", start: "08:30:00", end: "10:30:00", locations: all },
+      { period: "term", start: "10:30:00", end: "17:30:00", locations: all },
     ]);
   });
 
-  test("seed: 12 availability rules (term + holiday, Mon–Fri + Sunday)", async () => {
+  test("seed: 14 availability rules (term + holiday, Mon–Fri + two Sunday windows)", async () => {
     const { rows } = await db.query("select count(*)::int as n from availability_rules");
-    expect(rows[0].n).toBe(12);
+    expect(rows[0].n).toBe(14);
   });
 
   test("seed: 9 term periods", async () => {
@@ -183,6 +186,7 @@ describe("seed", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       online_enabled: false,
+      groups_enabled: false,
       home_visits_enabled: true,
       tutor_place_enabled: true,
     });

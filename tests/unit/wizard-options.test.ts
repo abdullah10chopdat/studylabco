@@ -20,6 +20,7 @@ const settings: WizardSettings = {
   allowedPostcodeDistricts: ["BB1", "BB2"],
   groupVenue: null,
   lessonLocations: ["tutor_place", "home_visit"],
+  groupsEnabled: true,
 };
 
 const session = (over: Partial<SessionOption>): SessionOption => ({
@@ -60,5 +61,16 @@ describe("wizard options by level", () => {
     const gcse = typeDetails({ level: "GCSE", schoolYear: 10 }, settings, [sun]);
     expect(gcse.one_to_one).toBe("60 minutes, £25 (home visit £30).");
     expect(gcse.pass).toBe("6 GCSE group sessions for £102, or 10 for £162. Book them over 6 months.");
+  });
+});
+
+describe("with group sessions switched off", () => {
+  it("an approved child is offered 1-to-1 only, at both levels", () => {
+    expect(approvedTypes("KS3", false)).toEqual(["one_to_one"]);
+    expect(approvedTypes("GCSE", false)).toEqual(["one_to_one"]);
+  });
+  it("switched on (the default) nothing changes", () => {
+    expect(approvedTypes("KS3", true)).toEqual(["one_to_one", "group", "pass"]);
+    expect(approvedTypes("GCSE")).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
   });
 });

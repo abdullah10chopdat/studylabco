@@ -13,6 +13,11 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/contact", label: "Contact" },
 ];
 
+/** The main navigation; "Group Sessions" appears only while group sessions are switched on in Settings. */
+export function mainNav(groupsEnabled: boolean): NavItem[] {
+  return groupsEnabled ? MAIN_NAV : MAIN_NAV.filter((item) => item.href !== "/groups");
+}
+
 export const LEGAL_NAV: NavItem[] = [
   { href: "/terms", label: "Terms" },
   { href: "/refunds", label: "Refund Policy" },

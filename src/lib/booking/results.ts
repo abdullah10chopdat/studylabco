@@ -15,7 +15,9 @@ export type BookingFailure =
   | "pass_not_usable"
   | "pass_too_soon"
   | "pass_expires_first"
-  | "pass_used_up";
+  | "pass_used_up"
+  /** Group sessions and passes are switched off in Settings. */
+  | "groups_unavailable";
 
 /** `message` (when set) is shown instead of the reason's generic text, for failures that carry a date. */
 export type BookingResult = { ok: true; bookingId: string } | { ok: false; reason: BookingFailure; message?: string };
@@ -39,6 +41,7 @@ export const BookingFailureMessage: Record<BookingFailure, string> = {
   pass_too_soon: "That session is too soon to book with a group pass. Please choose a later one.",
   pass_expires_first: "That session is after your pass expires.",
   pass_used_up: "There are not enough sessions left on this group pass.",
+  groups_unavailable: "Group sessions aren't available at the moment.",
 };
 
 /** Parent-facing message. */

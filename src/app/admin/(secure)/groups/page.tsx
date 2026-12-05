@@ -28,6 +28,15 @@ export default async function AdminGroupsPage({ searchParams }: { searchParams: 
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-h1">Groups</h1>
+      {settings.groupsEnabled ? null : (
+        <p role="status" data-testid="groups-off-notice" className="max-w-prose rounded-field bg-sky-100 px-4 py-3">
+          Group sessions are switched off, so parents can&apos;t see or book these. Switch them on in{" "}
+          <Link href="/admin/settings" className="font-semibold underline underline-offset-4">
+            Settings
+          </Link>
+          .
+        </p>
+      )}
 
       <section aria-labelledby="sessions-h" className="flex flex-col gap-4">
         <h2 id="sessions-h" className="text-h2">

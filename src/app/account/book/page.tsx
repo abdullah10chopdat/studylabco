@@ -39,6 +39,7 @@ function wizardSettings(s: Settings): WizardSettings {
     allowedPostcodeDistricts: s.allowedPostcodeDistricts,
     groupVenue: s.groupVenue,
     lessonLocations,
+    groupsEnabled: s.groupsEnabled,
   };
 }
 
@@ -131,8 +132,9 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     children,
     settings: wizardSettings(settings),
     familyMessage,
-    sessions: children.some((c) => c.approved) ? await groupSessions(settings, now) : [],
-    passes: await familyPasses(parentId, now),
+    // While group sessions are off the wizard offers none, and no group sessions are generated.
+    sessions: settings.groupsEnabled && children.some((c) => c.approved) ? await groupSessions(settings, now) : [],
+    passes: settings.groupsEnabled ? await familyPasses(parentId, now) : [],
   };
 
   return (

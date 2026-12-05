@@ -7,8 +7,12 @@ import { groupPriceText } from "./labels";
 
 // What each level can book, and the price lines (no JSX, so unit tests can import them).
 
-/** Types for an approved child. KS3: no Sunday bundle (Sunday groups are GCSE). Booking with a pass starts from the pass card. */
-export function approvedTypes(level: Level): WizardType[] {
+/**
+ * Types for an approved child. KS3: no Sunday bundle (Sunday groups are GCSE). Booking with a pass starts from the pass card.
+ * While group sessions are switched off, 1-to-1 is the only choice.
+ */
+export function approvedTypes(level: Level, groupsEnabled = true): WizardType[] {
+  if (!groupsEnabled) return ["one_to_one"];
   return level === "KS3" ? ["one_to_one", "group", "pass"] : ["one_to_one", "group", "sunday_bundle", "pass"];
 }
 

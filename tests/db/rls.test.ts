@@ -391,7 +391,7 @@ describe("anon", () => {
     expect((await anon.query("select id from group_sessions")).rows).toEqual([{ id: future }]);
     expect((await anon.query("select * from group_series")).rows).toHaveLength(3);
     expect((await anon.query("select * from term_periods")).rows).toHaveLength(9);
-    expect((await anon.query("select * from availability_rules")).rows).toHaveLength(12);
+    expect((await anon.query("select * from availability_rules")).rows).toHaveLength(14);
   });
 
   test("anon cannot read private tables or write anything", async () => {

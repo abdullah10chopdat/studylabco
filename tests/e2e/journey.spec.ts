@@ -82,7 +82,7 @@ async function moveBooking(id: string, at: () => Date) {
   }
 }
 
-test("journey: sign up, assessment, approval, group pass paid, pass session, late cancel, tax pack", async ({
+test("journey: sign up, assessment, approval, group pass paid, pass session, late cancel, tax pack", { tag: "@groups" }, async ({
   page,
   browser,
   baseURL,

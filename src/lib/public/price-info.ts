@@ -27,8 +27,8 @@ export function passSummary(s: S): string {
 }
 
 /** The 14-day cooling-off right in plain words (ruling). The 14 days are set by law, not a setting. */
-export function coolingOffSummary(s: Pick<Settings, "cancellationNoticeHours">): string {
-  return `By law, you have 14 days after booking (or buying a pass) to change your mind. Cancel within those 14 days and it's free — even if the lesson is less than ${s.cancellationNoticeHours} hours away. For a pass, unused sessions become account credit.`;
+export function coolingOffSummary(s: Pick<Settings, "cancellationNoticeHours">, groupsEnabled = true): string {
+  return `By law, you have 14 days after booking${groupsEnabled ? " (or buying a pass)" : ""} to change your mind. Cancel within those 14 days and it's free — even if the lesson is less than ${s.cancellationNoticeHours} hours away.${groupsEnabled ? " For a pass, unused sessions become account credit." : ""}`;
 }
 
 export const priceInfo = {

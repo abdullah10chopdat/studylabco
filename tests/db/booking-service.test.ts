@@ -4,7 +4,7 @@
  * Monday 2 Nov 17:00 is the first term-time tutor's-place slot >= 24 h ahead;
  * Sunday 8 Nov 10:30 is a home-visit slot.
  */
-import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   createBooking,
   createGroupBooking,
@@ -12,7 +12,7 @@ import {
   getAvailableSlots,
 } from "@/lib/booking/service";
 import { createOneOff } from "@/lib/admin/group-ops";
-import { closeDb, createChild, createUser, db, resetData } from "./setup";
+import { closeDb, createChild, createUser, db, resetData, setGroupsEnabled } from "./setup";
 
 const NOW = new Date("2026-11-01T09:00:00Z");
 const opts = { now: NOW };
@@ -52,6 +52,9 @@ async function booking(id: string) {
 const count = async (sql: string, values: unknown[] = []) =>
   (await db.query<{ n: number }>(`select count(*)::int as n from ${sql}`, values)).rows[0].n;
 
+// These suites prove the groups-on behaviour; groups-toggle.test.ts covers off.
+beforeAll(() => setGroupsEnabled(true));
+
 beforeEach(async () => {
   await resetData();
   parentId = (await createUser()).id;
@@ -59,7 +62,10 @@ beforeEach(async () => {
   await signAgreement(childId);
 });
 
-afterAll(closeDb);
+afterAll(async () => {
+  await setGroupsEnabled(false);
+  await closeDb();
+});
 
 const assessmentAt = (startsAt: Date, over: Record<string, unknown> = {}) => ({
   parentId,

@@ -37,12 +37,10 @@ const CREDENTIALS = [
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const { notice } = await searchParams;
-  const [settings, href, groups, series] = await Promise.all([
-    publicSettings(),
-    bookHref(),
-    loadUpcomingGroups(new Date(), { limit: 3 }),
-    loadGroupSeries(),
-  ]);
+  const [settings, href] = await Promise.all([publicSettings(), bookHref()]);
+  const groupsOn = settings.groupsEnabled;
+  // Group data is only loaded (and group sessions only generated) while groups are switched on.
+  const [groups, series] = groupsOn ? await Promise.all([loadUpcomingGroups(new Date(), { limit: 3 }), loadGroupSeries()]) : [[], []];
   const groupDays = groupDaysByLevel(series);
   const p = lessonPrices(settings);
   const home = settings.homeVisitsEnabled;
@@ -66,19 +64,23 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         { label: `GCSE${where}`, pence: p.oneToOne },
       ],
     },
-    {
-      name: "Group session",
-      detail: `60 minutes in a small weekend group, at your child's level. ${groupDays}`,
-      prices: [
-        { label: "KS3, per student", pence: p.ks3Group },
-        { label: "GCSE, per student", pence: p.group },
-      ],
-    },
-    {
-      name: "Sunday bundle",
-      detail: "Both Sunday morning GCSE groups, back to back.",
-      prices: [{ label: "Per student", pence: p.sundayBundle }],
-    },
+    ...(groupsOn
+      ? [
+          {
+            name: "Group session",
+            detail: `60 minutes in a small weekend group, at your child's level. ${groupDays}`,
+            prices: [
+              { label: "KS3, per student", pence: p.ks3Group },
+              { label: "GCSE, per student", pence: p.group },
+            ],
+          },
+          {
+            name: "Sunday bundle",
+            detail: "Both Sunday morning GCSE groups, back to back.",
+            prices: [{ label: "Per student", pence: p.sundayBundle }],
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -120,7 +122,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               {home ? " The one exception is a home visit, which is confirmed once the tutor has approved it." : null}
             </p>
           </div>
-          <HowItWorks assessmentPence={p.assessment} ks3AssessmentPence={p.ks3Assessment} />
+          <HowItWorks assessmentPence={p.assessment} ks3AssessmentPence={p.ks3Assessment} groupsEnabled={groupsOn} />
           <div className="mt-12 flex flex-col gap-3 sm:flex-row">
             <ButtonLink href={href} size="lg" className="w-full sm:w-auto">
               {assessmentCtaLabel(settings)}
@@ -142,7 +144,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </p>
             <p>
               <Link href="/lessons" className={standaloneLink}>
-                Full prices, group passes and times
+                {groupsOn ? "Full prices, group passes and times" : "Full prices and times"}
               </Link>
             </p>
           </div>
@@ -179,24 +181,26 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <section aria-labelledby="groups" className="border-y border-sky-200 bg-sky-50">
-        <div className="mx-auto max-w-content px-5 py-16 sm:px-8 md:py-24">
-          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-3">
-              <h2 id="groups" className="text-h2">
-                Upcoming group sessions
-              </h2>
-              <p className="max-w-prose text-navy-600">
-                Weekend groups for students who have had their Assessment Lesson. {groupDays}
-              </p>
+      {groupsOn ? (
+        <section aria-labelledby="groups" className="border-y border-sky-200 bg-sky-50">
+          <div className="mx-auto max-w-content px-5 py-16 sm:px-8 md:py-24">
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-3">
+                <h2 id="groups" className="text-h2">
+                  Upcoming group sessions
+                </h2>
+                <p className="max-w-prose text-navy-600">
+                  Weekend groups for students who have had their Assessment Lesson. {groupDays}
+                </p>
+              </div>
+              <Link href="/groups" className={standaloneLink}>
+                All group sessions
+              </Link>
             </div>
-            <Link href="/groups" className={standaloneLink}>
-              All group sessions
-            </Link>
+            <GroupList groups={groups} bookHref={href} label="Next group sessions" />
           </div>
-          <GroupList groups={groups} bookHref={href} label="Next group sessions" />
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {testimonials.length > 0 ? (
         <section aria-labelledby="testimonials" data-testid="testimonials">

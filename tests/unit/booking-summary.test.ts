@@ -23,6 +23,7 @@ const data: WizardData = {
     allowedPostcodeDistricts: ["BB1", "BB2"],
     groupVenue: null,
     lessonLocations: ["tutor_place", "home_visit"],
+    groupsEnabled: true,
   },
   familyMessage: null,
   sessions: [],

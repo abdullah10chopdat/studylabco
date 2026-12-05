@@ -5,15 +5,19 @@ import { bookingWindowText } from "@/lib/policy";
 import { pageMetadata } from "@/lib/public/meta";
 import { FALLBACK_EMAIL } from "@/lib/site";
 
-export const metadata = pageMetadata(
-  "Terms of Service",
-  "The terms for booking and paying for Study Lab Co lessons: bookings, group passes, payment, the 48-hour cancellation rule and late cancellation fee, credit, conduct and your 14-day cooling-off right.",
-  "/terms",
-);
+export async function generateMetadata() {
+  const { groupsEnabled } = await publicSettings();
+  return pageMetadata(
+    "Terms of Service",
+    `The terms for booking and paying for Study Lab Co lessons: bookings, ${groupsEnabled ? "group passes, " : ""}payment, the 48-hour cancellation rule and late cancellation fee, credit, conduct and your 14-day cooling-off right.`,
+    "/terms",
+  );
+}
 
 export default async function TermsPage() {
   const s = await publicSettings();
   const areas = s.allowedPostcodeDistricts.join(" and ");
+  const on = s.groupsEnabled;
   return (
     <LegalPage
       title="Terms of Service"
@@ -45,8 +49,9 @@ export default async function TermsPage() {
           GCSE when you add your child, and you can change it later.
         </li>
         <li>
-          KS3 students can book the KS3 Assessment Lesson (Years 7 and 8), 1-to-1 lessons and KS3 groups. GCSE students can book
-          the GCSE Assessment Lesson, 1-to-1 lessons and GCSE groups. Every Year 9 student books the GCSE Assessment Lesson.
+          {on
+            ? "KS3 students can book the KS3 Assessment Lesson (Years 7 and 8), 1-to-1 lessons and KS3 groups. GCSE students can book the GCSE Assessment Lesson, 1-to-1 lessons and GCSE groups. Every Year 9 student books the GCSE Assessment Lesson."
+            : "KS3 students can book the KS3 Assessment Lesson (Years 7 and 8) and 1-to-1 lessons. GCSE students can book the GCSE Assessment Lesson and 1-to-1 lessons. Every Year 9 student books the GCSE Assessment Lesson."}
         </li>
       </ul>
 
@@ -71,13 +76,17 @@ export default async function TermsPage() {
             if a request is declined you are not charged.
           </li>
         ) : null}
-        <li>Group sessions have a limited number of seats, and each is for one level: KS3 or GCSE.</li>
-        <li>
-          A group pass is 6 or 10 group sessions for one child, at their level, paid upfront by bank transfer. You can book
-          sessions with it once we&apos;ve received the payment; it then lasts {s.passValidityMonths} months from that date, and
-          each session must be booked at least {s.passMinNoticeDays} days ahead. A Sunday bundle uses 2 sessions of a GCSE
-          pass. Sessions not used by the end of the pass expire.
-        </li>
+        {on ? (
+          <>
+            <li>Group sessions have a limited number of seats, and each is for one level: KS3 or GCSE.</li>
+            <li>
+              A group pass is 6 or 10 group sessions for one child, at their level, paid upfront by bank transfer. You can book
+              sessions with it once we&apos;ve received the payment; it then lasts {s.passValidityMonths} months from that date,
+              and each session must be booked at least {s.passMinNoticeDays} days ahead. A Sunday bundle uses 2 sessions of a
+              GCSE pass. Sessions not used by the end of the pass expire.
+            </li>
+          </>
+        ) : null}
         <li>All lessons last 60 minutes.</li>
       </ul>
 
@@ -123,22 +132,26 @@ export default async function TermsPage() {
         <li>The full details are in our <Link href="/refunds">Refund Policy</Link>.</li>
       </ul>
 
-      <h2>Group pass sessions and refunds</h2>
-      <ul>
-        <li>
-          Cancel a pass session at least {s.cancellationNoticeHours} hours before it and the session goes back on your pass.
-        </li>
-        <li>
-          With less than {s.cancellationNoticeHours} hours to go (please call or email us), or if your child doesn&apos;t
-          attend, the session still goes back on your pass, but a late cancellation fee of {s.lateFeePercent}% of one
-          session&apos;s value (the pass price divided by its number of sessions) is due. The tutor can choose not to charge it.
-        </li>
-        <li>
-          Unused pass sessions are not refunded as money. If you cancel a pass within 14 days of buying it, the value of the
-          sessions you have not used becomes account credit. After those 14 days, unused sessions can&apos;t be refunded unless
-          the tutor decides otherwise.
-        </li>
-      </ul>
+      {on ? (
+        <>
+        <h2>Group pass sessions and refunds</h2>
+        <ul>
+          <li>
+            Cancel a pass session at least {s.cancellationNoticeHours} hours before it and the session goes back on your pass.
+          </li>
+          <li>
+            With less than {s.cancellationNoticeHours} hours to go (please call or email us), or if your child doesn&apos;t
+            attend, the session still goes back on your pass, but a late cancellation fee of {s.lateFeePercent}% of one
+            session&apos;s value (the pass price divided by its number of sessions) is due. The tutor can choose not to charge it.
+          </li>
+          <li>
+            Unused pass sessions are not refunded as money. If you cancel a pass within 14 days of buying it, the value of the
+            sessions you have not used becomes account credit. After those 14 days, unused sessions can&apos;t be refunded unless
+            the tutor decides otherwise.
+          </li>
+        </ul>
+        </>
+      ) : null}
 
       <h2>Account credit</h2>
       <ul>
@@ -155,8 +168,8 @@ export default async function TermsPage() {
       <h2>If we cancel</h2>
       <p>
         We may cancel any booking, for example because of illness. We will tell you as soon as we can. You are not charged:
-        anything you have paid for that lesson becomes account credit or is refunded, as you prefer, and a session booked with
-        a group pass goes back on your pass.
+        anything you have paid for that lesson becomes account credit or is refunded, as you prefer
+        {on ? ", and a session booked with a group pass goes back on your pass" : ""}.
       </p>
 
       <h2>Your 14-day cooling-off right</h2>
@@ -165,9 +178,10 @@ export default async function TermsPage() {
         making a booking to change your mind. During those 14 days you can cancel any lesson in the booking that hasn&apos;t
         taken place yet, free of charge, even if it is less than {s.cancellationNoticeHours} hours away (with less than{" "}
         {s.cancellationNoticeHours} hours to go, please call or email us and we will cancel it free of charge). Anything you
-        have paid for it becomes account credit, and we refund it to you whenever you ask. For a group pass, the 14 days count
-        from the day you bought it: cancel the pass in that time and the value of the sessions you have not used becomes
-        account credit, which you can also ask us to refund.
+        have paid for it becomes account credit, and we refund it to you whenever you ask.
+        {on
+          ? " For a group pass, the 14 days count from the day you bought it: cancel the pass in that time and the value of the sessions you have not used becomes account credit, which you can also ask us to refund."
+          : null}
       </p>
       <p>
         When you book, you can ask for lessons to start within those 14 days by ticking the box that says &ldquo;I want lessons
@@ -184,7 +198,7 @@ export default async function TermsPage() {
             : "A parent or guardian must be present for the talk at the end of the Assessment Lesson."}
         </li>
         <li>
-          We may end a lesson early, or stop providing lessons, if behaviour puts anyone at risk or seriously disrupts a group.
+          We may end a lesson early, or stop providing lessons, if behaviour puts anyone at risk or seriously disrupts {on ? "a group" : "a lesson"}.
         </li>
         <li>
           We follow the safeguarding approach in our <Link href="/safeguarding">Safeguarding</Link> statement and will act on any

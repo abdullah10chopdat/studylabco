@@ -184,6 +184,11 @@ export async function resetData(): Promise<void> {
   `);
 }
 
+/** Switches group sessions on or off (settings.groups_enabled). resetData() leaves settings alone, so restore it after. */
+export async function setGroupsEnabled(on: boolean): Promise<void> {
+  await pool.query("update public.settings set groups_enabled = $1 where id = 1", [on]);
+}
+
 /** Ends the pool; call from `afterAll` in each DB test file. */
 export async function closeDb(): Promise<void> {
   await pool.end();

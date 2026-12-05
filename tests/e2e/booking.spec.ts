@@ -103,7 +103,7 @@ test.describe("booking", () => {
     expect(consents).toHaveLength(1);
   });
 
-  test("group options hidden until approved", async ({ page }) => {
+  test("group options hidden until approved", { tag: "@groups" }, async ({ page }) => {
     await start(page);
     await expect(page.getByRole("button", { name: /^Assessment Lesson/ })).toBeVisible();
     for (const name of [/^1-to-1 lesson/, /^Group session/, /^Sunday bundle/, /^Group pass/]) {
@@ -127,7 +127,7 @@ test.describe("booking", () => {
     await expect(page.locator("[data-slot]")).toHaveCount(0);
   });
 
-  test('no "online" text anywhere in the wizard while disabled', async ({ page }) => {
+  test('no "online" text anywhere in the wizard while disabled', { tag: "@groups" }, async ({ page }) => {
     const body = page.locator("body");
     parent = await createParent(page);
     await seedChild(parent.id, { approved: true });
@@ -214,7 +214,7 @@ test.describe("booking", () => {
     expect(count).toBe(0);
   });
 
-  test("KS3 child wizard offers 1-to-1 at £20 and only KS3 groups", async ({ page }) => {
+  test("KS3 child wizard offers 1-to-1 at £20 and only KS3 groups", { tag: "@groups" }, async ({ page }) => {
     await start(page, { approved: true, ks3: true });
     await expect(page.getByRole("button", { name: /^1-to-1 lesson.*£20 \(home visit £25\)/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Group session.*£14/ })).toBeVisible();
@@ -257,7 +257,7 @@ test.describe("booking", () => {
     await expect(page.getByRole("button", { name: /^Assessment Lesson.*£7\.50 \(home visit £12\.50\)/ })).toBeVisible();
   });
 
-  test("info icon opens and closes with keyboard", async ({ page }) => {
+  test("info icon opens and closes with keyboard", { tag: "@groups" }, async ({ page }) => {
     await start(page, { approved: true });
     const tip = page.getByRole("button", { name: "More about Sunday bundle" });
     await expect(tip).toHaveAttribute("aria-expanded", "false");
@@ -298,7 +298,7 @@ test.describe("booking", () => {
     expect(axe.violations).toEqual([]);
   });
 
-  test("a GCSE child's group pass costs £102 or £162 and needs the cooling-off tick", async ({ page }) => {
+  test("a GCSE child's group pass costs £102 or £162 and needs the cooling-off tick", { tag: "@groups" }, async ({ page }) => {
     await start(page, { approved: true });
     await expect(page.getByRole("button", { name: /^Group pass.*£102.*£162/ })).toBeVisible();
     await page.getByRole("button", { name: /^Group pass/ }).click();

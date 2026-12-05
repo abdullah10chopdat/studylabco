@@ -81,6 +81,8 @@ export interface SettingsRow {
   pass_prices: Record<string, Record<string, number>>;
   pass_validity_months: number;
   pass_min_notice_days: number;
+  /** Added in 0015. */
+  groups_enabled: boolean;
 }
 
 /** Seed defaults (pence), used when a settings row predates a key (Ruling R4). */
@@ -124,6 +126,7 @@ export function mapSettings(row: SettingsRow): Settings {
     passPrices: mapPassPrices(row.pass_prices),
     passValidityMonths: row.pass_validity_months,
     passMinNoticeDays: row.pass_min_notice_days,
+    groupsEnabled: row.groups_enabled === true,
   };
 }
 
@@ -154,6 +157,7 @@ const SETTINGS_COLUMNS: { [K in keyof Settings]: string } = {
   passPrices: "pass_prices",
   passValidityMonths: "pass_validity_months",
   passMinNoticeDays: "pass_min_notice_days",
+  groupsEnabled: "groups_enabled",
 };
 
 export function settingsPatchToRow(patch: Partial<Settings>): Record<string, unknown> {

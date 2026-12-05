@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { loadAccountOverview } from "@/lib/booking/account-data";
-import { CREDIT_INFO } from "@/lib/booking/info";
+import { creditInfo } from "@/lib/booking/info";
 import { formatLondon, formatPence } from "@/lib/format";
 import { FALLBACK_EMAIL } from "@/lib/site";
 import { createServerClient } from "@/lib/supabase/server";
@@ -68,7 +68,7 @@ export default async function AccountPage({
             <p data-testid="credit" className="flex-1 pt-2">
               You have <strong>{formatPence(o.creditPence)}</strong> credit — the tutor will apply it to a future lesson.
             </p>
-            <InfoTip label="credit" text={CREDIT_INFO} />
+            <InfoTip label="credit" text={creditInfo(o.groupsEnabled)} />
           </div>
           <p data-testid="credit-refund" className="text-small">
             Want it refunded to your bank account instead? Email{" "}
