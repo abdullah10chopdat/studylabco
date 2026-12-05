@@ -41,8 +41,8 @@ const sun = session({ id: "sun", title: "Sunday GCSE Group", product: "sunday_bu
 
 describe("wizard options by level", () => {
   it("KS3 gets 1-to-1, KS3 groups and a group pass but no Sunday bundle; GCSE also the Sunday bundle", () => {
-    expect(approvedTypes("KS3")).toEqual(["one_to_one", "group", "pass"]);
-    expect(approvedTypes("GCSE")).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
+    expect(approvedTypes("KS3", true)).toEqual(["one_to_one", "group", "pass"]);
+    expect(approvedTypes("GCSE", true)).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
   });
 
   it("group sessions are filtered to the child's level", () => {
@@ -71,6 +71,6 @@ describe("with group sessions switched off", () => {
   });
   it("switched on (the default) nothing changes", () => {
     expect(approvedTypes("KS3", true)).toEqual(["one_to_one", "group", "pass"]);
-    expect(approvedTypes("GCSE")).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
+    expect(approvedTypes("GCSE", true)).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
   });
 });

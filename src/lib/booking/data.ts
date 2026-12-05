@@ -131,8 +131,8 @@ export async function loadSlotData(fromDate: string, toDate: string): Promise<Sl
   // A day either side covers buffers that straddle midnight.
   const from = londonDateTime(addDays(fromDate, -1), "00:00").toISOString();
   const to = londonDateTime(addDays(toDate, 2), "00:00").toISOString();
-  const groupsEnabled = (await getSettings()).groupsEnabled;
-  const [rules, terms, blocks, blockRules, bookings, sessions] = await Promise.all([
+  const [settings, rules, terms, blocks, blockRules, bookings, sessions] = await Promise.all([
+    getSettings(),
     c.from("availability_rules").select("id, period, weekday, start_time, end_time, kinds, locations"),
     c.from("term_periods").select("id, label, starts_on, ends_on"),
     c.from("blocked_times").select("id, starts_at, ends_at, reason, is_default").lt("starts_at", to).gt("ends_at", from),
@@ -145,6 +145,7 @@ export async function loadSlotData(fromDate: string, toDate: string): Promise<Sl
       .gt("busy_until", from),
     c.from("group_sessions").select("starts_at, ends_at").eq("status", "scheduled").lt("starts_at", to).gt("ends_at", from),
   ]);
+  const groupsEnabled = settings.groupsEnabled;
   for (const [what, r] of Object.entries({ rules, terms, blocks, blockRules, bookings, sessions })) {
     if (r.error) fail(`Could not load ${what}`, r.error);
   }
@@ -193,6 +194,7 @@ export function mapDbError(error: { code?: string; message?: string }): BookingF
   if (error.code === "P0001") {
     if (error.message === "session_full") return "session_full";
     if (error.message === "session_cancelled") return "session_cancelled";
+    if (error.message === "session_clash") return "session_clash";
     if (error.message === "session_not_found") return "session_unavailable";
     if (error.message === "pass_not_found") return "pass_not_found";
     if (error.message === "pass_not_usable") return "pass_not_usable";
@@ -228,8 +230,27 @@ export async function loadGroupSessions(
   }
   const res = await q;
   if (res.error) fail("Could not load group sessions", res.error);
-  const sessions = (res.data as GroupSessionRow[]).map(mapGroupSession);
+  // A session that sits on a 1-to-1 or assessment (booked while groups were off) is not offered.
+  const clashing = await clashingSessionIds((res.data as GroupSessionRow[]).map((r) => ({ id: r.id, startsAt: r.starts_at, endsAt: r.ends_at })));
+  const sessions = (res.data as GroupSessionRow[]).filter((r) => !clashing.has(r.id)).map(mapGroupSession);
   return { sessions, seatsLeft: await seatsLeftFor(sessions) };
+}
+
+/** Ids of the sessions that overlap an active 1-to-1 or assessment, `[starts_at, busy_until)` against the session's span. */
+export async function clashingSessionIds(sessions: { id: string; startsAt: string; endsAt: string }[]): Promise<Set<string>> {
+  if (!sessions.length) return new Set();
+  const from = sessions.reduce((m, s) => (s.startsAt < m ? s.startsAt : m), sessions[0].startsAt);
+  const to = sessions.reduce((m, s) => (s.endsAt > m ? s.endsAt : m), sessions[0].endsAt);
+  const { data, error } = await db()
+    .from("bookings")
+    .select("starts_at, busy_until")
+    .neq("kind", "group")
+    .in("status", [...ACTIVE_STATUSES])
+    .lt("starts_at", to)
+    .gt("busy_until", from);
+  if (error) fail("Could not check for clashing lessons", error);
+  const busy = (data as { starts_at: string; busy_until: string }[]).map((b) => [Date.parse(b.starts_at), Date.parse(b.busy_until)]);
+  return new Set(sessions.filter((s) => busy.some(([a, z]) => a < Date.parse(s.endsAt) && Date.parse(s.startsAt) < z)).map((s) => s.id));
 }
 
 async function seatsLeftFor(sessions: GroupSession[]): Promise<Record<string, number>> {

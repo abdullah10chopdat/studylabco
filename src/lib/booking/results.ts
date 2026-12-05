@@ -10,6 +10,8 @@ export type BookingFailure =
   | "already_booked"
   | "session_full"
   | "session_cancelled"
+  /** The session overlaps a 1-to-1 or assessment (booked while groups were switched off). */
+  | "session_clash"
   | "session_unavailable"
   | "pass_not_found"
   | "pass_not_usable"
@@ -34,6 +36,7 @@ export const BookingFailureMessage: Record<BookingFailure, string> = {
   already_booked: "This child is already booked on that session.",
   session_full: "Sorry, that session is full.",
   session_cancelled: "Sorry, that session has been cancelled.",
+  session_clash: "That session is no longer available. Please choose another.",
   session_unavailable: "That session can no longer be booked. Please choose another.",
   pass_not_found: "We could not find that group pass.",
   pass_not_usable:

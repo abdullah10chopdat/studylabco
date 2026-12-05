@@ -1,4 +1,5 @@
 import "server-only";
+import { clashingSessionIds } from "@/lib/booking/data";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Level } from "@/lib/types";
 
@@ -30,6 +31,8 @@ export interface SessionView {
   isOnline: boolean;
   level: Level;
   status: "scheduled" | "cancelled";
+  /** A scheduled session that overlaps an active 1-to-1 or assessment. */
+  clashes: boolean;
   booked: number;
   seatsLeft: number;
 }
@@ -48,8 +51,9 @@ export async function loadGroups(now: Date, weeks: number): Promise<{ series: Se
     c.from("group_sessions").select("*").gte("starts_at", from).lt("starts_at", to).order("starts_at"),
   ]);
   type S = { id: string; title: string; weekday: number; start_time: string; capacity: number; price_pence: number; venue: string | null; is_online: boolean; year_group: string; level: Level; active: boolean; starts_on: string };
-  type G = { id: string; series_id: string | null; title: string; starts_at: string; capacity: number; price_pence: number; venue: string | null; is_online: boolean; level: Level; status: "scheduled" | "cancelled" };
+  type G = { id: string; series_id: string | null; title: string; starts_at: string; ends_at: string; capacity: number; price_pence: number; venue: string | null; is_online: boolean; level: Level; status: "scheduled" | "cancelled" };
   const sessionRows = check<G[]>("group sessions", sessions);
+  const clashing = await clashingSessionIds(sessionRows.filter((s) => s.status === "scheduled").map((s) => ({ id: s.id, startsAt: s.starts_at, endsAt: s.ends_at })));
   const counts = new Map<string, number>();
   if (sessionRows.length) {
     const seats = check<{ group_session_id: string }[]>(
@@ -86,6 +90,7 @@ export async function loadGroups(now: Date, weeks: number): Promise<{ series: Se
         isOnline: s.is_online,
         level: s.level,
         status: s.status,
+        clashes: clashing.has(s.id),
         booked,
         seatsLeft: Math.max(0, s.capacity - booked),
       };

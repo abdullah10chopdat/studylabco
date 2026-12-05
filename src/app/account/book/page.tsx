@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ensureGroupSessions, loadFamily, loadGroupSessions, sessionBookable } from "@/lib/booking/data";
 import { IneligibleMessage } from "@/lib/booking/eligibility";
+import { BookingFailureMessage } from "@/lib/booking/results";
 import { passCardText, passRemaining, passUsable } from "@/lib/booking/pass";
 import { passSeats } from "@/lib/booking/pass-service";
 import { getSettings } from "@/lib/settings";
@@ -154,7 +155,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           before booking.
         </p>
       ) : (
-        <BookingWizard data={data} initialPassId={typeof initialPassId === "string" ? initialPassId : undefined} />
+        <>
+          {initialPassId && !settings.groupsEnabled ? (
+            <p role="status" data-testid="groups-unavailable" className="max-w-prose rounded-field bg-sky-100 px-4 py-3">
+              {BookingFailureMessage.groups_unavailable} You can still book 1-to-1 lessons below.
+            </p>
+          ) : null}
+          <BookingWizard data={data} initialPassId={typeof initialPassId === "string" ? initialPassId : undefined} />
+        </>
       )}
     </div>
   );

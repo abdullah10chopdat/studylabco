@@ -114,6 +114,16 @@ test.describe("groups switched off", () => {
     }
   });
 
+  test("a pass link while groups are off explains it and still offers 1-to-1", async ({ page }) => {
+    parent = await createParent(page);
+    await seedChild(parent.id, { firstName: "Gus", approved: true });
+    await page.goto("/account/book?pass=00000000-0000-0000-0000-000000000000");
+    await expect(page.getByTestId("groups-unavailable")).toContainText("Group sessions aren't available at the moment.");
+    await page.getByRole("button", { name: /^Gus Parent/ }).click();
+    await expect(page.getByRole("button", { name: /^1-to-1 lesson/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Group pass/ })).toHaveCount(0);
+  });
+
   test("dashboard does not offer a group pass", async ({ page }) => {
     parent = await createParent(page);
     await seedChild(parent.id, { firstName: "Gus", approved: true });

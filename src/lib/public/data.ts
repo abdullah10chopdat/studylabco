@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { ensureGroupSessions } from "@/lib/booking/data";
+import { clashingSessionIds, ensureGroupSessions } from "@/lib/booking/data";
 import { getSettings } from "@/lib/settings";
 import { FALLBACK_EMAIL } from "@/lib/site";
 import { createServerClient } from "@/lib/supabase/server";
@@ -73,7 +73,6 @@ export async function loadUpcomingGroups(now: Date, opts: { limit?: number } = {
     .lt("starts_at", new Date(now.getTime() + settings.bookingWindowDays * 86_400_000).toISOString())
     .order("starts_at");
   if (!settings.onlineEnabled) q = q.eq("is_online", false);
-  if (opts.limit) q = q.limit(opts.limit);
   const { data, error } = await q;
   if (error) throw new Error(`Could not load group sessions: ${error.message}`);
   type Row = {
@@ -87,7 +86,9 @@ export async function loadUpcomingGroups(now: Date, opts: { limit?: number } = {
     level: Level;
     group_series: { year_group: string } | null;
   };
-  const rows = data as unknown as Row[];
+  // Sessions that sit on a 1-to-1 or assessment (booked while groups were off) are not shown.
+  const clashing = await clashingSessionIds((data as unknown as Row[]).map((r) => ({ id: r.id, startsAt: r.starts_at, endsAt: r.ends_at })));
+  const rows = (data as unknown as Row[]).filter((r) => !clashing.has(r.id)).slice(0, opts.limit ?? Infinity);
   const seats = await Promise.all(
     rows.map(async (r) => {
       const res = await c.rpc("seats_left", { p_session: r.id });

@@ -5,11 +5,11 @@ import { Steps } from "./Steps";
 export function HowItWorks({
   assessmentPence,
   ks3AssessmentPence,
-  groupsEnabled = false,
+  groupsEnabled,
 }: {
   assessmentPence: number;
   ks3AssessmentPence: number;
-  groupsEnabled?: boolean;
+  groupsEnabled: boolean;
 }) {
   return (
     <Steps

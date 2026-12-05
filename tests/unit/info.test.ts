@@ -8,6 +8,7 @@ const s = {
   allowedPostcodeDistricts: ["BB1", "BB2"],
   passValidityMonths: 6,
   passMinNoticeDays: 7,
+  groupsEnabled: true,
 };
 const FORBIDDEN = /\b(fine|fines|penalty|penalties|waiver|waive)\b/i;
 

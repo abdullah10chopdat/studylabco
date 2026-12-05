@@ -6,8 +6,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vit
 import { listAvailabilityRules } from "@/lib/admin/hours-ops";
 import { getSettings, updateSettings } from "@/lib/settings";
 import { bookWithPass, buyPass } from "@/lib/booking/pass-service";
-import { createGroupBooking, createSundayBundle } from "@/lib/booking/service";
-import { loadSlotData } from "@/lib/booking/data";
+import { createBooking, createGroupBooking, createSundayBundle } from "@/lib/booking/service";
+import { loadGroupSessions, loadSlotData } from "@/lib/booking/data";
 import { generateSlots } from "@/lib/calendar/slots";
 import { failureMessage } from "@/lib/booking/results";
 import { closeDb, createChild, createUser, db, resetData, setGroupsEnabled } from "./setup";
@@ -121,5 +121,50 @@ describe("Sunday 08:30-10:30 1-to-1 window", () => {
     const times = slots.map((s) => s.startsAt.toISOString().slice(11, 16));
     expect(times.slice(0, 3)).toEqual(["08:30", "09:30", "10:30"]);
     expect(times.at(-1)).toBe("16:30");
+  });
+});
+
+describe("a 1-to-1 booked over an empty group session while groups were off", () => {
+  const SUNDAY = "2026-11-08";
+  let lessonId: string;
+  let groupId: string; // Sunday 08:15, which the 08:30 lesson overlaps
+
+  beforeEach(async () => {
+    await setGroupsEnabled(false);
+    const r = await createBooking(
+      { parentId, childId: gcse, kind: "one_to_one", location: "tutor_place", startsAt: new Date("2026-11-08T08:30:00Z"), coolingOff: true },
+      { now: NOW },
+    );
+    if (!r.ok) throw new Error(`1-to-1 not booked: ${r.reason}`);
+    lessonId = r.bookingId;
+    groupId = (await db.query<{ id: string }>("select id from group_sessions where starts_at = '2026-11-08T08:15:00Z'")).rows[0].id;
+    await setGroupsEnabled(true);
+  });
+
+  test("the group session cannot be booked, even directly", async () => {
+    expect(await createGroupBooking({ parentId, childId: gcse, sessionId: groupId, coolingOff: true }, { now: NOW })).toEqual({ ok: false, reason: "session_clash" });
+    expect(failureMessage("session_clash")).toBe("That session is no longer available. Please choose another.");
+    expect((await db.query("select count(*)::int n from bookings where kind = 'group'")).rows[0].n).toBe(0);
+  });
+
+  test("the session is not offered, but the day's other sessions are", async () => {
+    const { sessions } = await loadGroupSessions("2026-11-08T00:00:00Z", "2026-11-09T00:00:00Z");
+    expect(sessions.map((x) => x.id)).not.toContain(groupId);
+    const clearOf = await loadGroupSessions("2026-11-15T00:00:00Z", "2026-11-16T00:00:00Z");
+    expect(clearOf.sessions.length).toBeGreaterThan(0);
+  });
+
+  test("reserve_group_seat raises session_clash under the session lock", async () => {
+    await expect(db.query("select public.reserve_group_seat($1, $2, $3, 1800)", [groupId, parentId, gcse])).rejects.toMatchObject({ code: "P0001", message: "session_clash" });
+  });
+
+  test("ensure_group_sessions does not create a session on top of the lesson, and does once it is cancelled", async () => {
+    await db.query("delete from group_sessions where (starts_at at time zone 'Europe/London')::date = $1", [SUNDAY]);
+    await db.query("select public.ensure_group_sessions('2026-12-31')");
+    const onDay = () => db.query("select starts_at from group_sessions where (starts_at at time zone 'Europe/London')::date = $1", [SUNDAY]);
+    expect((await onDay()).rows).toHaveLength(0);
+    await db.query("update bookings set status = 'cancelled' where id = $1", [lessonId]);
+    await db.query("select public.ensure_group_sessions('2026-12-31')");
+    expect((await onDay()).rows.length).toBeGreaterThan(0);
   });
 });

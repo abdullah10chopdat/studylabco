@@ -103,7 +103,7 @@ describe("plain-English explanations", () => {
     expect(passSummary(fixtureSettings())).toBe(
       "Buy 6 or 10 group sessions upfront at a discount, then book the dates you want — at least a week ahead — within 6 months. Miss one with 48 hours' notice and the session goes back on your pass.",
     );
-    expect(coolingOffSummary(fixtureSettings())).toBe(
+    expect(coolingOffSummary(fixtureSettings(), true)).toBe(
       "By law, you have 14 days after booking (or buying a pass) to change your mind. Cancel within those 14 days and it's free — even if the lesson is less than 48 hours away. For a pass, unused sessions become account credit.",
     );
     const s = fixtureSettings();
@@ -120,7 +120,7 @@ describe("plain-English explanations", () => {
     const s = fixtureSettings();
     const texts = [
       passSummary(s),
-      coolingOffSummary(s),
+      coolingOffSummary(s, true),
       ...(["KS3", "GCSE"] as const).flatMap((l) => [priceInfo.assessment(l), priceInfo.oneToOne(l), priceInfo.group(l), priceInfo.pass(l, 6, 7900, s)]),
       priceInfo.homeVisit(s),
       priceInfo.sundayBundle(s),

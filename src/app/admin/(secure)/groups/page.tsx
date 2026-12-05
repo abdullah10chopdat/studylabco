@@ -63,6 +63,11 @@ export default async function AdminGroupsPage({ searchParams }: { searchParams: 
                       {s.booked} of {s.capacity} booked · {formatPence(s.pricePence)} · {s.isOnline ? "Online" : (s.venue ?? settings.groupVenue ?? "Venue not set")}
                     </span>
                   </div>
+                  {s.status === "scheduled" && s.clashes ? (
+                    <p role="status" data-testid="session-clash" className="font-semibold text-danger-700">
+                      Clashes with a 1-to-1 lesson — cancel this session or move the lesson.
+                    </p>
+                  ) : null}
                   {s.status === "scheduled" ? (
                     <SessionControls
                       id={s.id}
