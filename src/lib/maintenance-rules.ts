@@ -12,11 +12,11 @@ export const MAINTENANCE_ADMIN_HEADER = "x-maintenance-admin";
 /** How long a maintenance response tells crawlers to wait (seconds). */
 export const MAINTENANCE_RETRY_AFTER = "3600";
 
-const EXACT = new Set(["/login", "/admin", "/robots.txt", "/maintenance", "/icon.svg", "/apple-icon.png", "/manifest.webmanifest", "/favicon.ico"]);
+const EXACT = new Set(["/login", "/reset", "/admin", "/robots.txt", "/maintenance", "/icon.svg", "/apple-icon.png", "/manifest.webmanifest", "/favicon.ico"]);
 const PREFIXES = ["/admin/", "/auth/", "/api/calendar/", "/api/admin/", "/_next/"];
 
 /**
- * Paths that keep working for everyone while maintenance is on: the admin, sign-in (so the owner can get in),
+ * Paths that keep working for everyone while maintenance is on: the admin, sign-in and password reset (so the owner can always get back in),
  * the auth callback, the daily reminders, calendar feeds, backups, static assets and robots.txt.
  */
 export function staysUpDuringMaintenance(pathname: string): boolean {

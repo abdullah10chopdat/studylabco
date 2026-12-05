@@ -11,6 +11,7 @@ export interface SettingsFormInput {
   homeVisitsEnabled: boolean;
   onlineEnabled: boolean;
   groupsEnabled: boolean;
+  // Kept so the parser/round-trip covers them; saveSettings() never writes them (the Maintenance card owns them).
   maintenanceMode: boolean;
   maintenanceMessage: string;
   cancellationNoticeHours: string;

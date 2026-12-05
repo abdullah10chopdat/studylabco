@@ -34,8 +34,9 @@ const slotRequest = z.object({
 });
 
 /** Free slot start times (ISO) across the booking window. */
-export async function loadSlots(input: z.input<typeof slotRequest>): Promise<{ slots: string[] }> {
-  if (await maintenanceRefusal()) return { slots: [] };
+export async function loadSlots(input: z.input<typeof slotRequest>): Promise<{ slots: string[]; error?: string }> {
+  const down = await maintenanceRefusal();
+  if (down) return { slots: [], error: down };
   await parentId();
   const parsed = slotRequest.safeParse(input);
   if (!parsed.success || !(await ownsChild(parsed.data.childId))) return { slots: [] };

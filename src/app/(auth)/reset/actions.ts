@@ -5,16 +5,15 @@ import { redirect } from "next/navigation";
 import { commonAuthMessage } from "@/lib/auth/errors";
 import { turnstileToken } from "@/lib/auth/turnstile-token";
 import { createServerClient } from "@/lib/supabase/server";
-import { maintenanceRefusal } from "@/lib/maintenance";
+
 
 export interface ResetState {
   error?: string;
   sent?: boolean;
 }
 
+/** Reset stays open during maintenance (the owner may need it to get in); neither action writes booking or account data. */
 export async function requestReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
-  const down = await maintenanceRefusal();
-  if (down) return { error: down };
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter your email address." };
   const supabase = await createServerClient();
@@ -30,8 +29,6 @@ export async function requestReset(_prev: ResetState, formData: FormData): Promi
 }
 
 export async function updatePassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
-  const down = await maintenanceRefusal();
-  if (down) return { error: down };
   const password = String(formData.get("password") ?? "");
   if (password.length < 10) return { error: "Use at least 10 characters." };
   const supabase = await createServerClient();

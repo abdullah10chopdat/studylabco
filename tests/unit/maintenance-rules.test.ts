@@ -4,6 +4,7 @@ import { MAINTENANCE_ACTION_MESSAGE, staysUpDuringMaintenance } from "@/lib/main
 describe("which paths stay up during maintenance", () => {
   test.each([
     "/login",
+    "/reset",
     "/auth/callback",
     "/admin",
     "/admin/settings",
@@ -26,7 +27,6 @@ describe("which paths stay up during maintenance", () => {
     "/contact",
     "/faq",
     "/signup",
-    "/reset",
     "/verify",
     "/account",
     "/account/book",

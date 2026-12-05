@@ -20,11 +20,16 @@ export function SlotStep({
 }) {
   const [slots, setSlots] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refusal, setRefusal] = useState<string>();
 
   useEffect(() => {
     let live = true;
     loadSlots({ childId, kind: type, location: location as "tutor_place" | "home_visit" | "online" })
-      .then((r) => live && setSlots(r.slots))
+      .then((r) => {
+        if (!live) return;
+        setRefusal(r.error);
+        setSlots(r.slots);
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -45,6 +50,8 @@ export function SlotStep({
         <p role="alert">We could not load the free times. Please refresh the page.</p>
       ) : slots === null ? (
         <p role="status">Loading free times…</p>
+      ) : refusal ? (
+        <p role="alert">{refusal}</p>
       ) : slots.length === 0 ? (
         <p>There are no free times open for booking right now. Please check back soon or contact us.</p>
       ) : (

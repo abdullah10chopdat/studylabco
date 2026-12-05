@@ -96,6 +96,13 @@ test.describe.serial("maintenance mode", () => {
       expect(await status("/api/cron/daily")).toBe(401);
       expect(await status("/api/calendar/not-a-real-token")).not.toBe(503);
       expect(await status("/robots.txt")).toBe(200);
+
+      // Password reset stays open, so the owner can never be locked out: the page loads and the request form works.
+      const reset = await page.goto("/reset");
+      expect(reset?.status()).toBe(200);
+      await page.getByLabel("Email").fill("nobody@example.test");
+      await page.getByRole("button", { name: "Send reset link" }).click();
+      await expect(page.getByText(/we.ve sent a link/i)).toBeVisible();
       expect(await status("/icon.svg")).toBe(200);
       expect(await status("/manifest.webmanifest")).toBe(200);
     } finally {

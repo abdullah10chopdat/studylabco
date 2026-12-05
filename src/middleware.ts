@@ -10,6 +10,8 @@ import { MAINTENANCE_ADMIN_HEADER, MAINTENANCE_RETRY_AFTER, staysUpDuringMainten
  */
 const MAINTENANCE_CACHE_MS = 10_000;
 let maintenanceCache: { on: boolean; at: number } | undefined;
+/** Warn once per run of failures, not once per request. */
+let failureLogged = false;
 
 /** Reads settings.maintenance_mode (public-readable) over REST; on any failure keeps the last known value (default off). */
 async function maintenanceOn(): Promise<boolean> {
@@ -26,9 +28,17 @@ async function maintenanceOn(): Promise<boolean> {
     if (res.ok) {
       const rows = (await res.json()) as { maintenance_mode?: boolean }[];
       on = rows[0]?.maintenance_mode === true;
+      failureLogged = false;
+    } else if (!failureLogged) {
+      failureLogged = true;
+      console.warn(`maintenance check: settings read returned ${res.status}; keeping the last known value`);
     }
-  } catch {
+  } catch (err) {
     // Keep the last known value: a settings blip must not take the site down or bring it back up.
+    if (!failureLogged) {
+      failureLogged = true;
+      console.warn("maintenance check: settings read failed; keeping the last known value", err);
+    }
   }
   maintenanceCache = { on, at: now };
   return on;
@@ -73,13 +83,13 @@ export async function middleware(request: NextRequest) {
     if (!staysUpDuringMaintenance(pathname)) {
       // is_admin() is true only for role = 'admin' at aal2, evaluated by the database for this user's token.
       const isAdmin = user ? (await supabase.rpc("is_admin")).data === true : false;
-      // A server action POST must reach the action itself, which refuses with its own message.
-      const isAction = request.method === "POST" && request.headers.has("next-action");
       if (isAdmin) {
         const withHeader = NextResponse.next({ request: forward(true) });
         for (const cookie of response.cookies.getAll()) withHeader.cookies.set(cookie);
         response = withHeader;
-      } else if (!isAction) {
+      } else {
+        // Server-action POSTs from a blocked path get the 503 too: the actions behind stay-up routes (login, reset)
+        // post from stay-up paths, and sign-out is only offered to someone who can see the real page (the admin).
         const down = NextResponse.rewrite(new URL("/maintenance", request.url), {
           status: 503,
           headers: { "Retry-After": MAINTENANCE_RETRY_AFTER, "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
