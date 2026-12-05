@@ -9,6 +9,7 @@ import { notifyNewSignup } from "@/lib/email/notifications";
 import { POLICY_VERSION } from "@/lib/policy";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export type SignupField = "full_name" | "email" | "phone" | "password" | "age_guardian" | "terms";
 
@@ -25,6 +26,8 @@ function text(formData: FormData, key: string): string {
 }
 
 export async function signUp(_prev: SignupState, formData: FormData): Promise<SignupState> {
+  const down = await maintenanceRefusal();
+  if (down) return { formError: down };
   const raw = Object.fromEntries(
     ["full_name", "email", "phone", "password", "age_guardian", "terms", "marketing"].flatMap((k) => {
       const v = formData.get(k);

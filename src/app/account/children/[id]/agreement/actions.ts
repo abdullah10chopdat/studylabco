@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { agreementSchema, normaliseName } from "@/lib/children/validation";
 import { POLICY_VERSION } from "@/lib/policy";
 import { createServerClient } from "@/lib/supabase/server";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export type AgreementField =
   | "emergency_contact_name"
@@ -37,6 +38,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Bound to the child id in the page; useActionState supplies (prev, formData). */
 export async function signAgreement(childId: string, _prev: AgreementState, formData: FormData): Promise<AgreementState> {
+  const down = await maintenanceRefusal();
+  if (down) return { formError: down };
   const raw = {
     emergency_contact_name: text(formData, "emergency_contact_name"),
     emergency_contact_phone: text(formData, "emergency_contact_phone"),

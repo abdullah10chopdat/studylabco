@@ -6,6 +6,7 @@ import { businessInbox } from "@/lib/email/config";
 import { sendEmail } from "@/lib/email/send";
 import { FALLBACK_EMAIL } from "@/lib/site";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export interface ContactState {
   sent?: boolean;
@@ -26,6 +27,8 @@ function text(formData: FormData, key: string): string {
  * the inbox address, no message content).
  */
 export async function sendContact(_prev: ContactState, formData: FormData): Promise<ContactState> {
+  const down = await maintenanceRefusal();
+  if (down) return { formError: down };
   // Honeypot: people never see the "website" field, bots fill it in. Look successful, send nothing.
   if (text(formData, "website").trim()) return { sent: true };
   const values = {

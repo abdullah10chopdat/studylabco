@@ -42,6 +42,8 @@ const row = {
   pass_validity_months: 6,
   pass_min_notice_days: 7,
   groups_enabled: false,
+  maintenance_mode: false,
+  maintenance_message: null,
 };
 
 describe("mapSettings", () => {
@@ -75,6 +77,11 @@ describe("mapSettings", () => {
     expect(s.passMinNoticeDays).toBe(7);
     expect(s.groupsEnabled).toBe(false);
     expect(mapSettings({ ...row, groups_enabled: true }).groupsEnabled).toBe(true);
+    expect(s.maintenanceMode).toBe(false);
+    expect(s.maintenanceMessage).toBeNull();
+    const m = mapSettings({ ...row, maintenance_mode: true, maintenance_message: "Back soon" });
+    expect([m.maintenanceMode, m.maintenanceMessage]).toEqual([true, "Back soon"]);
+    expect(settingsPatchToRow({ maintenanceMode: true, maintenanceMessage: null })).toEqual({ maintenance_mode: true, maintenance_message: null });
     expect(settingsPatchToRow({ lateFeePercent: 25, passValidityMonths: 3 })).toEqual({ late_fee_percent: 25, pass_validity_months: 3 });
   });
 

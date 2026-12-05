@@ -11,6 +11,8 @@ export interface SettingsFormInput {
   homeVisitsEnabled: boolean;
   onlineEnabled: boolean;
   groupsEnabled: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
   cancellationNoticeHours: string;
   bookingWindowDays: string;
   minNoticeHours: string;
@@ -50,6 +52,7 @@ const ACCOUNT_NUMBER = /^\d{8}$/;
 const DISTRICT = /^[A-Z]{1,2}\d[A-Z\d]?$/;
 const MAX_TEXT = 300;
 const MAX_OWNER_NAME = 80;
+export const MAX_MAINTENANCE_MESSAGE = 300;
 
 /** "25", "25.5" or "25.50" -> pence, or null. No floating point. */
 export function poundsToPence(text: string): number | null {
@@ -88,6 +91,14 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
   const ownerName = (): string | null => {
     const t = str(input.ownerName).replace(/\s+/g, " ");
     if (t.length > MAX_OWNER_NAME) errors.ownerName = `The owner's name is too long (${MAX_OWNER_NAME} characters at most).`;
+    return t === "" ? null : t;
+  };
+
+  const maintenanceMessage = (): string | null => {
+    const t = str(input.maintenanceMessage);
+    if (t.length > MAX_MAINTENANCE_MESSAGE) {
+      errors.maintenanceMessage = `The maintenance message is too long (${MAX_MAINTENANCE_MESSAGE} characters at most).`;
+    }
     return t === "" ? null : t;
   };
 
@@ -150,6 +161,8 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
     passValidityMonths: whole("passValidityMonths", "Pass validity", 1, 24),
     passMinNoticeDays: whole("passMinNoticeDays", "Pass booking notice", 0, 30),
     groupsEnabled: input.groupsEnabled === true,
+    maintenanceMode: input.maintenanceMode === true,
+    maintenanceMessage: maintenanceMessage(),
   };
   const priv = {
     bankAccountName: optional("bankAccountName", "The account name"),
@@ -161,6 +174,18 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, settings, priv };
+}
+
+/** The maintenance card's own input: the switch and the optional message (300 characters at most). */
+export function parseMaintenanceInput(
+  on: unknown,
+  message: unknown,
+): { ok: true; on: boolean; message: string | null } | { ok: false; message: string } {
+  const text = typeof message === "string" ? message.trim() : "";
+  if (text.length > MAX_MAINTENANCE_MESSAGE) {
+    return { ok: false, message: `The maintenance message is too long (${MAX_MAINTENANCE_MESSAGE} characters at most).` };
+  }
+  return { ok: true, on: on === true, message: text === "" ? null : text };
 }
 
 export function settingsToFormInput(s: Settings, p: PrivateSettings): SettingsFormInput {
@@ -175,6 +200,8 @@ export function settingsToFormInput(s: Settings, p: PrivateSettings): SettingsFo
     homeVisitsEnabled: s.homeVisitsEnabled,
     onlineEnabled: s.onlineEnabled,
     groupsEnabled: s.groupsEnabled,
+    maintenanceMode: s.maintenanceMode,
+    maintenanceMessage: s.maintenanceMessage ?? "",
     cancellationNoticeHours: String(s.cancellationNoticeHours),
     bookingWindowDays: String(s.bookingWindowDays),
     minNoticeHours: String(s.minNoticeHours),

@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { createServerClient } from "@/lib/supabase/server";
 import { addDays, londonDateOf } from "@/lib/time";
 import type { ConfirmPayload } from "./types";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 /** The signed-in parent's id from the session cookie (never from input). */
 async function parentId(): Promise<string> {
@@ -34,6 +35,7 @@ const slotRequest = z.object({
 
 /** Free slot start times (ISO) across the booking window. */
 export async function loadSlots(input: z.input<typeof slotRequest>): Promise<{ slots: string[] }> {
+  if (await maintenanceRefusal()) return { slots: [] };
   await parentId();
   const parsed = slotRequest.safeParse(input);
   if (!parsed.success || !(await ownsChild(parsed.data.childId))) return { slots: [] };
@@ -70,6 +72,8 @@ export interface ConfirmState {
 
 /** Creates the booking; on success redirects to its confirmation page. */
 export async function confirmBooking(payload: ConfirmPayload): Promise<ConfirmState> {
+  const down = await maintenanceRefusal();
+  if (down) return { error: down };
   const parent = await parentId();
   const parsed = confirmSchema.safeParse(payload);
   if (!parsed.success) return { error: "Something went wrong with that booking. Please start again." };
@@ -91,6 +95,8 @@ const buySchema = z.object({ childId: z.string(), sessions: z.union([z.literal(6
 
 /** Buys a group pass for one of the parent's children; on success goes to the account page, which shows how to pay. */
 export async function buyGroupPass(payload: z.input<typeof buySchema>): Promise<ConfirmState> {
+  const down = await maintenanceRefusal();
+  if (down) return { error: down };
   const parent = await parentId();
   const parsed = buySchema.safeParse(payload);
   if (!parsed.success) return { error: "Something went wrong with that pass. Please start again." };
@@ -112,6 +118,8 @@ const passBookingSchema = z.union([
 
 /** Books a session (or a Sunday bundle) with one of the parent's passes; on success goes to the booking page. */
 export async function bookWithGroupPass(payload: z.input<typeof passBookingSchema>): Promise<ConfirmState> {
+  const down = await maintenanceRefusal();
+  if (down) return { error: down };
   const parent = await parentId();
   const parsed = passBookingSchema.safeParse(payload);
   if (!parsed.success) return { error: "Something went wrong with that booking. Please start again." };

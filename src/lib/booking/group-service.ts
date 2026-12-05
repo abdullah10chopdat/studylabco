@@ -8,6 +8,7 @@ import {
   groupsEnabled,
   loadFamily,
   loadGroupSessions,
+  maintenanceOn,
   mapDbError,
   recordCoolingOff,
   rollback,
@@ -113,6 +114,7 @@ export async function createGroupBooking(
   opts: ServiceOptions = {},
 ): Promise<BookingResult> {
   const now = opts.now ?? new Date();
+  if (await maintenanceOn()) return { ok: false, reason: "maintenance" };
   if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const checked = await precheck(input, "group", now);
   if (!checked.ok) return checked;
@@ -140,6 +142,7 @@ export async function createSundayBundle(
   opts: ServiceOptions = {},
 ): Promise<BookingResult> {
   const now = opts.now ?? new Date();
+  if (await maintenanceOn()) return { ok: false, reason: "maintenance" };
   if (!(await groupsEnabled())) return { ok: false, reason: "groups_unavailable" };
   const checked = await precheck(input, "sunday_bundle", now);
   if (!checked.ok) return checked;

@@ -63,6 +63,10 @@ export interface Settings {
   passMinNoticeDays: number;
   /** Group sessions and group passes are offered to parents only while this is on. */
   groupsEnabled: boolean;
+  /** The public site and parent accounts show the maintenance page while on (the admin still works). */
+  maintenanceMode: boolean;
+  /** Shown on the maintenance page; null uses the standard wording. At most 300 characters. */
+  maintenanceMessage: string | null;
 }
 
 export interface Child {

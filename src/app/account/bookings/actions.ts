@@ -5,6 +5,7 @@ import { callToCancelText } from "@/lib/booking/cancellation";
 import { cancelBookingForParent } from "@/lib/booking/cancel";
 import { getSettings } from "@/lib/settings";
 import { createServerClient } from "@/lib/supabase/server";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export type CancelState =
   | { status: "cancelled"; outcome: "free"; feePence: 0 }
@@ -14,6 +15,8 @@ export type CancelState =
 
 /** Cancels one of the signed-in parent's bookings (free, at least the notice period ahead). The identity comes from the session, never the client. */
 export async function cancelBooking(bookingId: string): Promise<CancelState> {
+  const down = await maintenanceRefusal();
+  if (down) return { status: "error", message: down };
   const supabase = await createServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { status: "error", message: "Please log in again." };

@@ -6,11 +6,14 @@ import { deleteAccount } from "@/lib/account-deletion";
 import { POLICY_VERSION } from "@/lib/policy";
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export type SettingsResult = { ok: true } | { ok: false; message: string };
 
 /** Stores a consents row (kind 'marketing') and updates profiles.marketing_opt_in. Identity from the session. */
 export async function setMarketingOptIn(on: boolean): Promise<SettingsResult> {
+  const down = await maintenanceRefusal();
+  if (down) return { ok: false, message: down };
   const supabase = await createServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, message: "Please log in again." };
@@ -33,6 +36,8 @@ export async function setMarketingOptIn(on: boolean): Promise<SettingsResult> {
 
 /** Deletes the signed-in parent's account (refused while money is owed), signs out and goes home. */
 export async function deleteMyAccount(): Promise<SettingsResult> {
+  const down = await maintenanceRefusal();
+  if (down) return { ok: false, message: down };
   const supabase = await createServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { ok: false, message: "Please log in again." };

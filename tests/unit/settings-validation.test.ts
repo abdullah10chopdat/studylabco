@@ -41,6 +41,32 @@ describe("groupsEnabled", () => {
   });
 });
 
+describe("maintenance mode", () => {
+  test("round-trips the switch and the message through the form", () => {
+    const form = settingsToFormInput({ ...settings(), maintenanceMode: true, maintenanceMessage: "Back at 6pm." }, privateSettings());
+    expect(form.maintenanceMode).toBe(true);
+    expect(form.maintenanceMessage).toBe("Back at 6pm.");
+    const res = parseSettingsInput(form);
+    expect(res.ok && res.settings.maintenanceMode).toBe(true);
+    expect(res.ok && res.settings.maintenanceMessage).toBe("Back at 6pm.");
+  });
+  test("is off with no message by default, and an empty message is stored as null", () => {
+    const res = parseSettingsInput({ ...base(), maintenanceMessage: "   " });
+    expect(res.ok && res.settings.maintenanceMode).toBe(false);
+    expect(res.ok && res.settings.maintenanceMessage).toBeNull();
+  });
+  test("anything other than true is off", () => {
+    const res = parseSettingsInput({ ...base(), maintenanceMode: "yes" as unknown as boolean });
+    expect(res.ok && res.settings.maintenanceMode).toBe(false);
+  });
+  test("the message may be 300 characters but not 301", () => {
+    expect(parseSettingsInput({ ...base(), maintenanceMessage: "a".repeat(300) }).ok).toBe(true);
+    const res = parseSettingsInput({ ...base(), maintenanceMessage: "a".repeat(301) });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.errors.maintenanceMessage).toMatch(/300/);
+  });
+});
+
 describe("parseSettingsInput", () => {
   test("round-trips the current settings", () => {
     const res = parseSettingsInput(base());

@@ -3,7 +3,7 @@ import { generateSlots, type Slot } from "@/lib/calendar/slots";
 import { getSettings } from "@/lib/settings";
 import { londonDateOf, londonWeekday } from "@/lib/time";
 import type { LocationKind } from "@/lib/types";
-import { db, loadFamily, loadSlotData, mapDbError, recordCoolingOff, type ServiceOptions } from "./data";
+import { db, loadFamily, loadSlotData, maintenanceOn, mapDbError, recordCoolingOff, type ServiceOptions } from "./data";
 import { checkEligibility } from "./eligibility";
 import { assessmentLevel } from "./level";
 import { onBookingCreated } from "./notify";
@@ -52,6 +52,7 @@ export interface CreateBookingInput {
 export async function createBooking(input: CreateBookingInput, opts: ServiceOptions = {}): Promise<BookingResult> {
   const now = opts.now ?? new Date();
   const { parentId, childId, kind, location, startsAt } = input;
+  if (await maintenanceOn()) return { ok: false, reason: "maintenance" };
 
   if (location !== "tutor_place" && location !== "home_visit" && location !== "online") {
     return { ok: false, reason: kind === "assessment" ? "assessment_in_person_only" : "location_disabled" };

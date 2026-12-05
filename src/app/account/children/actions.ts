@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { childLevelSchema, childSchema } from "@/lib/children/validation";
 import { createServerClient } from "@/lib/supabase/server";
+import { maintenanceRefusal } from "@/lib/maintenance";
 
 export type ChildField =
   | "first_name"
@@ -56,6 +57,8 @@ function collect<F extends string>(issues: { path: PropertyKey[]; message: strin
 }
 
 export async function addChild(_prev: ChildState, formData: FormData): Promise<ChildState> {
+  const down = await maintenanceRefusal();
+  if (down) return { formError: down };
   const subjects = formData.getAll("subjects").filter((v): v is string => typeof v === "string");
   const values = {
     first_name: text(formData, "first_name"),
@@ -93,6 +96,8 @@ export async function addChild(_prev: ChildState, formData: FormData): Promise<C
  * and new bookings follow the new level.
  */
 export async function changeLevel(childId: string, _prev: LevelState, formData: FormData): Promise<LevelState> {
+  const down = await maintenanceRefusal();
+  if (down) return { formError: down };
   const values = levelValues(formData);
   const parsed = childLevelSchema.safeParse(values);
   if (!parsed.success) {

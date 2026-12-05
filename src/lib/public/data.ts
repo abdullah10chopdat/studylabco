@@ -20,6 +20,8 @@ export interface SiteContact {
   ownerName: string | null;
   /** Group sessions are switched on (Settings): decides whether the navigation links to them. */
   groupsEnabled: boolean;
+  /** Maintenance mode is on (Settings): the admin sees a red banner on admin pages. */
+  maintenanceMode: boolean;
 }
 
 /** Business contact details for the header, footer and contact page; falls back to the email alone. */
@@ -32,10 +34,11 @@ export const siteContact = cache(async (): Promise<SiteContact> => {
       address: s.businessAddress?.trim() || null,
       ownerName: s.ownerName?.trim() || null,
       groupsEnabled: s.groupsEnabled,
+      maintenanceMode: s.maintenanceMode,
     };
   } catch (err) {
     console.error("site contact: settings unavailable", err);
-    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null, groupsEnabled: false };
+    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null, groupsEnabled: false, maintenanceMode: false };
   }
 });
 

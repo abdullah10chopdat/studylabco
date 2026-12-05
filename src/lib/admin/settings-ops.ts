@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { updatePrivateSettings, updateSettings } from "@/lib/settings";
-import { parseSettingsInput, type SettingsErrors, type SettingsFormInput } from "./settings-validation";
+import { parseMaintenanceInput, parseSettingsInput, type SettingsErrors, type SettingsFormInput } from "./settings-validation";
 import { fail, type Failure } from "./result";
 
 /** Saves and regenerates settings. The caller has passed requireAdmin(). */
@@ -13,7 +13,11 @@ export async function saveSettings(input: SettingsFormInput): Promise<SaveSettin
   const parsed = parseSettingsInput(input);
   if (!parsed.ok) return { ok: false, message: "Some settings need fixing. They are marked below.", errors: parsed.errors };
   try {
-    await updateSettings(parsed.settings);
+    // Maintenance mode has its own card and action (saveMaintenance): saving this form never changes it.
+    const { maintenanceMode: _mode, maintenanceMessage: _message, ...rest } = parsed.settings;
+    void _mode;
+    void _message;
+    await updateSettings(rest);
     await updatePrivateSettings(parsed.priv);
   } catch (err) {
     console.error("admin: save settings failed", err);
@@ -35,3 +39,18 @@ export async function regenerateFeedToken(): Promise<FeedTokenResult> {
   }
 }
 
+
+export type MaintenanceResult = { ok: true } | { ok: false; message: string };
+
+/** Turns maintenance mode on or off and saves the optional message (at most 300 characters). */
+export async function saveMaintenance(on: unknown, message: unknown): Promise<MaintenanceResult> {
+  const parsed = parseMaintenanceInput(on, message);
+  if (!parsed.ok) return parsed;
+  try {
+    await updateSettings({ maintenanceMode: parsed.on, maintenanceMessage: parsed.message });
+  } catch (err) {
+    console.error("admin: save maintenance failed", err);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+  return { ok: true };
+}

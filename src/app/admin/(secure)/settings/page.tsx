@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FeedLink } from "@/components/admin/settings/FeedLink";
+import { MaintenanceCard } from "@/components/admin/settings/MaintenanceCard";
 import { SettingsForm } from "@/components/admin/settings/SettingsForm";
 import { buttonClasses, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -18,6 +19,8 @@ export default async function AdminSettingsPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-h1">Settings</h1>
+      <MaintenanceCard initialOn={settings.maintenanceMode} initialMessage={settings.maintenanceMessage ?? ""} />
+
       <Card as="section" aria-labelledby="hours-h" className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 id="hours-h" className="text-h2">
           Teaching hours and term dates

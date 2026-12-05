@@ -38,6 +38,8 @@ export const SETTINGS: Settings = {
   passValidityMonths: 6,
   passMinNoticeDays: 7,
   groupsEnabled: true,
+  maintenanceMode: false,
+  maintenanceMessage: null,
 };
 
 const KINDS: BookingKind[] = ["assessment", "one_to_one"];

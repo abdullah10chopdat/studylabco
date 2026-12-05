@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, TextareaField } from "@/components/ui/Field";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { MAINTENANCE_HELP } from "@/components/admin/settings/MaintenanceCard";
 import type { SettingsErrors, SettingsFormInput } from "@/lib/admin/settings-validation";
 
 type TextKey = { [K in keyof SettingsFormInput]: SettingsFormInput[K] extends string ? K : never }[keyof SettingsFormInput];
@@ -29,6 +30,8 @@ const HELP: Record<keyof SettingsFormInput, string> = {
   passGcse10: "What a parent pays upfront for 10 GCSE group sessions. The website shows the saving against 10 single GCSE sessions.",
   passValidityMonths: "How long a pass lasts, counted from the day you mark it paid. Sessions not booked and taken by then expire.",
   passMinNoticeDays: "How many days before a group session a parent must book it with a pass. 7 means at least a week ahead.",
+  maintenanceMode: MAINTENANCE_HELP,
+  maintenanceMessage: "Shown to parents on the maintenance page. Leave empty for the standard wording.",
   groupsEnabled: "Switch on to offer group sessions and group passes to parents. While off, parents only see 1-to-1 lessons; you can still set up groups in Groups.",
   tutorPlaceEnabled: "Lets parents book lessons at your teaching address. They are confirmed straight away.",
   homeVisitsEnabled: "Lets parents request Sunday lessons at their home, in the postcode districts below. Each request waits for your approval.",

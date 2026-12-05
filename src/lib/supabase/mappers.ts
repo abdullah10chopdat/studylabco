@@ -83,6 +83,9 @@ export interface SettingsRow {
   pass_min_notice_days: number;
   /** Added in 0015. */
   groups_enabled: boolean;
+  /** Added in 0017. */
+  maintenance_mode: boolean;
+  maintenance_message: string | null;
 }
 
 /** Seed defaults (pence), used when a settings row predates a key (Ruling R4). */
@@ -127,6 +130,8 @@ export function mapSettings(row: SettingsRow): Settings {
     passValidityMonths: row.pass_validity_months,
     passMinNoticeDays: row.pass_min_notice_days,
     groupsEnabled: row.groups_enabled === true,
+    maintenanceMode: row.maintenance_mode === true,
+    maintenanceMessage: row.maintenance_message ?? null,
   };
 }
 
@@ -158,6 +163,8 @@ const SETTINGS_COLUMNS: { [K in keyof Settings]: string } = {
   passValidityMonths: "pass_validity_months",
   passMinNoticeDays: "pass_min_notice_days",
   groupsEnabled: "groups_enabled",
+  maintenanceMode: "maintenance_mode",
+  maintenanceMessage: "maintenance_message",
 };
 
 export function settingsPatchToRow(patch: Partial<Settings>): Record<string, unknown> {

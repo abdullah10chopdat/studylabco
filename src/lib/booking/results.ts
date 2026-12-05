@@ -1,3 +1,4 @@
+import { MAINTENANCE_ACTION_MESSAGE } from "@/lib/maintenance-rules";
 import { IneligibleMessage, type IneligibleReason } from "./eligibility";
 
 /** Every way a booking request can be refused. Safe to import from client code. */
@@ -19,7 +20,9 @@ export type BookingFailure =
   | "pass_expires_first"
   | "pass_used_up"
   /** Group sessions and passes are switched off in Settings. */
-  | "groups_unavailable";
+  | "groups_unavailable"
+  /** Maintenance mode is on (Settings): nothing can be booked. */
+  | "maintenance";
 
 /** `message` (when set) is shown instead of the reason's generic text, for failures that carry a date. */
 export type BookingResult = { ok: true; bookingId: string } | { ok: false; reason: BookingFailure; message?: string };
@@ -45,6 +48,7 @@ export const BookingFailureMessage: Record<BookingFailure, string> = {
   pass_expires_first: "That session is after your pass expires.",
   pass_used_up: "There are not enough sessions left on this group pass.",
   groups_unavailable: "Group sessions aren't available at the moment.",
+  maintenance: MAINTENANCE_ACTION_MESSAGE,
 };
 
 /** Parent-facing message. */

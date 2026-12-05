@@ -51,6 +51,11 @@ function fail(what: string, error: { message: string }): never {
   throw new Error(`${what}: ${error.message}`);
 }
 
+/** Whether maintenance mode is on (Settings). The booking services refuse while it is. */
+export async function maintenanceOn(): Promise<boolean> {
+  return (await getSettings()).maintenanceMode;
+}
+
 /** Whether group sessions and group passes are switched on (Settings). The group services refuse while off. */
 export async function groupsEnabled(): Promise<boolean> {
   return (await getSettings()).groupsEnabled;
