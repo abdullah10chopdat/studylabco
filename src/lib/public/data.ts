@@ -22,6 +22,9 @@ export interface SiteContact {
   groupsEnabled: boolean;
   /** Maintenance mode is on (Settings): the admin sees a red banner on admin pages. */
   maintenanceMode: boolean;
+  /** The opening-offer banner (Settings): SiteShell shows it while today's London date is on or before offerEndsOn. */
+  offerBannerText: string | null;
+  offerEndsOn: string | null;
 }
 
 /** Business contact details for the header, footer and contact page; falls back to the email alone. */
@@ -35,10 +38,12 @@ export const siteContact = cache(async (): Promise<SiteContact> => {
       ownerName: s.ownerName?.trim() || null,
       groupsEnabled: s.groupsEnabled,
       maintenanceMode: s.maintenanceMode,
+      offerBannerText: s.offerBannerText?.trim() || null,
+      offerEndsOn: s.offerEndsOn,
     };
   } catch (err) {
     console.error("site contact: settings unavailable", err);
-    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null, groupsEnabled: false, maintenanceMode: false };
+    return { email: FALLBACK_EMAIL, phone: null, address: null, ownerName: null, groupsEnabled: false, maintenanceMode: false, offerBannerText: null, offerEndsOn: null };
   }
 });
 

@@ -18,6 +18,8 @@ export interface Summary {
   /** Start of the (first) lesson; the free-cancellation deadline counts back from it. */
   firstStart: Date;
   pendingApproval: boolean;
+  /** The family's opening-offer price was used for the lesson (the review shows "Opening offer price"). */
+  lockApplied: boolean;
   payload: DraftPayload;
 }
 
@@ -29,13 +31,23 @@ export function summarise(sel: Selection, data: WizardData): Summary | null {
   if (!child || !sel.type) return null;
   const s = data.settings;
   const venue = (session?: SessionOption) => session?.venue ?? s.groupVenue ?? LOCATION_TBC;
-  const base = { childName: child.name, pendingApproval: false };
+  const base = { childName: child.name, pendingApproval: false, lockApplied: false };
 
   switch (sel.type) {
     case "assessment":
     case "one_to_one": {
       if (!sel.location || !sel.slot) return null;
-      const q = quote({ type: sel.type, level: sel.type === "assessment" ? assessmentLevel(child.schoolYear, child.level) : child.level, location: sel.location }, s);
+      // The same quote the server runs when booking: the lesson's London date decides whether the family's lock covers it.
+      const q = quote(
+        {
+          type: sel.type,
+          level: sel.type === "assessment" ? assessmentLevel(child.schoolYear, child.level) : child.level,
+          location: sel.location,
+          lessonDate: londonDateOf(new Date(sel.slot)),
+          lock: data.priceLock,
+        },
+        s,
+      );
       const home = sel.location === "home_visit";
       const lines = [{ label: TYPE_LABEL[sel.type], pence: q.basePence }];
       if (q.travelPence) lines.push({ label: "Travel fee", pence: q.travelPence });
@@ -50,6 +62,7 @@ export function summarise(sel: Selection, data: WizardData): Summary | null {
         feePence: lateFeePence(q.basePence, s.lateFeePercent),
         firstStart: new Date(sel.slot),
         pendingApproval: home,
+        lockApplied: q.lockApplied,
         payload: {
           type: sel.type,
           childId: child.id,

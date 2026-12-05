@@ -80,6 +80,7 @@ export function BookingWizard({ data, initialPassId }: { data: WizardData; initi
             child={child}
             settings={data.settings}
             sessions={sessions}
+            priceLock={data.priceLock}
             familyMessage={data.familyMessage}
             onSelect={(type) =>
               go(type === "assessment" || type === "one_to_one" ? "location" : type === "pass" ? "pass_size" : "session", {

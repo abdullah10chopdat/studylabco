@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { FeedLink } from "@/components/admin/settings/FeedLink";
 import { MaintenanceCard } from "@/components/admin/settings/MaintenanceCard";
+import { OfferCard } from "@/components/admin/settings/OfferCard";
 import { SettingsForm } from "@/components/admin/settings/SettingsForm";
 import { buttonClasses, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin-guard";
 import { settingsToFormInput } from "@/lib/admin/settings-validation";
+import { bannerStatusLine } from "@/lib/offer";
 import { siteUrl } from "@/lib/email/config";
 import { getPrivateSettings, getSettings } from "@/lib/settings";
 
@@ -20,6 +22,10 @@ export default async function AdminSettingsPage() {
     <div className="flex flex-col gap-8">
       <h1 className="text-h1">Settings</h1>
       <MaintenanceCard initialOn={settings.maintenanceMode} initialMessage={settings.maintenanceMessage ?? ""} />
+      <OfferCard
+        initial={{ bannerText: settings.offerBannerText ?? "", endsOn: settings.offerEndsOn ?? "", lockUntil: settings.priceLockUntil ?? "" }}
+        statusLine={bannerStatusLine(settings, new Date())}
+      />
 
       <Card as="section" aria-labelledby="hours-h" className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 id="hours-h" className="text-h2">

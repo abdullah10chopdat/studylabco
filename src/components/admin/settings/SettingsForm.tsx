@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field, TextareaField } from "@/components/ui/Field";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { MAINTENANCE_HELP } from "@/components/admin/settings/MaintenanceCard";
+import { OFFER_BANNER_HELP, OFFER_ENDS_HELP, PRICE_LOCK_HELP } from "@/components/admin/settings/OfferCard";
 import type { SettingsErrors, SettingsFormInput } from "@/lib/admin/settings-validation";
 
 type TextKey = { [K in keyof SettingsFormInput]: SettingsFormInput[K] extends string ? K : never }[keyof SettingsFormInput];
@@ -32,6 +33,9 @@ const HELP: Record<keyof SettingsFormInput, string> = {
   passMinNoticeDays: "How many days before a group session a parent must book it with a pass. 7 means at least a week ahead.",
   maintenanceMode: MAINTENANCE_HELP,
   maintenanceMessage: "Shown to parents on the maintenance page. Leave empty for the standard wording.",
+  offerBannerText: OFFER_BANNER_HELP,
+  offerEndsOn: OFFER_ENDS_HELP,
+  priceLockUntil: PRICE_LOCK_HELP,
   groupsEnabled: "Switch on to offer group sessions and group passes to parents. While off, parents only see 1-to-1 lessons; you can still set up groups in Groups.",
   tutorPlaceEnabled: "Lets parents book lessons at your teaching address. They are confirmed straight away.",
   homeVisitsEnabled: "Lets parents request Sunday lessons at their home, in the postcode districts below. Each request waits for your approval.",

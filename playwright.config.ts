@@ -17,7 +17,7 @@ export default defineConfig({
     // Tests tagged @groups need them switched on and run in the "groups-*" projects below.
     {
       name: "iphone",
-      testIgnore: /admin-(config|hours-terms|maintenance)\.spec\.ts/,
+      testIgnore: /admin-(config|hours-terms|maintenance|offer)\.spec\.ts/,
       grepInvert: /@groups/,
       use: {
         viewport: { width: 393, height: 852 },
@@ -25,7 +25,7 @@ export default defineConfig({
         hasTouch: true,
       },
     },
-    { name: "windows", testIgnore: /admin-(config|hours-terms|maintenance)\.spec\.ts/, grepInvert: /@groups/, use: { viewport: { width: 1366, height: 768 } } },
+    { name: "windows", testIgnore: /admin-(config|hours-terms|maintenance|offer)\.spec\.ts/, grepInvert: /@groups/, use: { viewport: { width: 1366, height: 768 } } },
     // Changes shared settings (closed days, online switch, prices, feed token, the groups switch), so it runs alone,
     // after the other projects. `--no-deps` runs just this one.
     {
@@ -48,25 +48,32 @@ export default defineConfig({
       dependencies: ["config-hours"],
       use: { viewport: { width: 1366, height: 768 } },
     },
+    // Changes the opening-offer banner (shown on every public page) and the 1-to-1 price, so it also runs alone.
+    {
+      name: "config-offer",
+      testMatch: /admin-offer\.spec\.ts/,
+      dependencies: ["config-maintenance"],
+      use: { viewport: { width: 1366, height: 768 } },
+    },
     // Switches group sessions ON for the "groups-*" projects and, as its teardown, back OFF once they have all finished.
     {
       name: "groups-on-setup",
       testMatch: /groups-on\.setup\.ts/,
-      dependencies: ["config-maintenance"],
+      dependencies: ["config-offer"],
       teardown: "groups-off-teardown",
     },
     { name: "groups-off-teardown", testMatch: /groups-off\.teardown\.ts/ },
     // The tests tagged @groups (group sessions, Sunday bundles and group passes), with groups switched on.
     {
       name: "groups-iphone",
-      testIgnore: /admin-(config|hours-terms|maintenance)\.spec\.ts/,
+      testIgnore: /admin-(config|hours-terms|maintenance|offer)\.spec\.ts/,
       grep: /@groups/,
       dependencies: ["groups-on-setup"],
       use: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true },
     },
     {
       name: "groups-windows",
-      testIgnore: /admin-(config|hours-terms|maintenance)\.spec\.ts/,
+      testIgnore: /admin-(config|hours-terms|maintenance|offer)\.spec\.ts/,
       grep: /@groups/,
       dependencies: ["groups-on-setup"],
       use: { viewport: { width: 1366, height: 768 } },

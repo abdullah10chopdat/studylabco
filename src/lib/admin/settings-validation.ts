@@ -1,3 +1,4 @@
+import { isIsoDate, MAX_OFFER_BANNER } from "@/lib/offer";
 import type { PrivateSettings, Settings } from "@/lib/types";
 
 /** What the admin settings form posts: text and ticks exactly as typed. Money is in pounds. */
@@ -14,6 +15,10 @@ export interface SettingsFormInput {
   // Kept so the parser/round-trip covers them; saveSettings() never writes them (the Maintenance card owns them).
   maintenanceMode: boolean;
   maintenanceMessage: string;
+  // Same for the Opening offer card (saveOffer): saveSettings() never writes these three either.
+  offerBannerText: string;
+  offerEndsOn: string;
+  priceLockUntil: string;
   cancellationNoticeHours: string;
   bookingWindowDays: string;
   minNoticeHours: string;
@@ -103,6 +108,13 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
     return t === "" ? null : t;
   };
 
+  const offer = parseOfferInput(input.offerBannerText, input.offerEndsOn, input.priceLockUntil);
+  if (!offer.ok) {
+    if (offer.errors.bannerText) errors.offerBannerText = offer.errors.bannerText;
+    if (offer.errors.endsOn) errors.offerEndsOn = offer.errors.endsOn;
+    if (offer.errors.lockUntil) errors.priceLockUntil = offer.errors.lockUntil;
+  }
+
   const districts = str(input.allowedPostcodeDistricts)
     .split(/[\s,]+/)
     .map((d) => d.toUpperCase())
@@ -164,6 +176,9 @@ export function parseSettingsInput(input: SettingsFormInput): ParsedSettings {
     groupsEnabled: input.groupsEnabled === true,
     maintenanceMode: input.maintenanceMode === true,
     maintenanceMessage: maintenanceMessage(),
+    offerBannerText: offer.ok ? offer.bannerText : null,
+    offerEndsOn: offer.ok ? offer.endsOn : null,
+    priceLockUntil: offer.ok ? offer.lockUntil : null,
   };
   const priv = {
     bankAccountName: optional("bankAccountName", "The account name"),
@@ -189,6 +204,33 @@ export function parseMaintenanceInput(
   return { ok: true, on: on === true, message: text === "" ? null : text };
 }
 
+export type OfferErrors = { bannerText?: string; endsOn?: string; lockUntil?: string };
+
+/**
+ * The Opening offer card's input: the banner text (160 characters at most), the last day the offer banner shows and
+ * the last lesson date the price lock covers. Empty means unset. Dates are real YYYY-MM-DD dates, and the lock may
+ * not end before the offer does.
+ */
+export function parseOfferInput(
+  bannerText: unknown,
+  endsOn: unknown,
+  lockUntil: unknown,
+): { ok: true; bannerText: string | null; endsOn: string | null; lockUntil: string | null } | { ok: false; errors: OfferErrors } {
+  const t = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const text = t(bannerText);
+  const end = t(endsOn);
+  const lock = t(lockUntil);
+  const errors: OfferErrors = {};
+  if (text.length > MAX_OFFER_BANNER) errors.bannerText = `The banner text is too long (${MAX_OFFER_BANNER} characters at most).`;
+  if (end && !isIsoDate(end)) errors.endsOn = "The offer end date must be a real date.";
+  if (lock && !isIsoDate(lock)) errors.lockUntil = "The price lock end date must be a real date.";
+  if (!errors.endsOn && !errors.lockUntil && end && lock && lock < end) {
+    errors.lockUntil = "The price lock end date must be on or after the offer end date.";
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, bannerText: text === "" ? null : text, endsOn: end === "" ? null : end, lockUntil: lock === "" ? null : lock };
+}
+
 export function settingsToFormInput(s: Settings, p: PrivateSettings): SettingsFormInput {
   const pounds = (pence: number) => (pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2));
   return {
@@ -203,6 +245,9 @@ export function settingsToFormInput(s: Settings, p: PrivateSettings): SettingsFo
     groupsEnabled: s.groupsEnabled,
     maintenanceMode: s.maintenanceMode,
     maintenanceMessage: s.maintenanceMessage ?? "",
+    offerBannerText: s.offerBannerText ?? "",
+    offerEndsOn: s.offerEndsOn ?? "",
+    priceLockUntil: s.priceLockUntil ?? "",
     cancellationNoticeHours: String(s.cancellationNoticeHours),
     bookingWindowDays: String(s.bookingWindowDays),
     minNoticeHours: String(s.minNoticeHours),

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { updatePrivateSettings, updateSettings } from "@/lib/settings";
-import { parseMaintenanceInput, parseSettingsInput, type SettingsErrors, type SettingsFormInput } from "./settings-validation";
+import { parseMaintenanceInput, parseOfferInput, parseSettingsInput, type OfferErrors, type SettingsErrors, type SettingsFormInput } from "./settings-validation";
 import { fail, type Failure } from "./result";
 
 /** Saves and regenerates settings. The caller has passed requireAdmin(). */
@@ -14,9 +14,16 @@ export async function saveSettings(input: SettingsFormInput): Promise<SaveSettin
   if (!parsed.ok) return { ok: false, message: "Some settings need fixing. They are marked below.", errors: parsed.errors };
   try {
     // Maintenance mode has its own card and action (saveMaintenance): saving this form never changes it.
-    const { maintenanceMode: _mode, maintenanceMessage: _message, ...rest } = parsed.settings;
-    void _mode;
-    void _message;
+    // The Opening offer card does the same (saveOffer), so a stale form can never overwrite the banner or the lock date.
+    const {
+      maintenanceMode: _mode,
+      maintenanceMessage: _message,
+      offerBannerText: _banner,
+      offerEndsOn: _ends,
+      priceLockUntil: _lock,
+      ...rest
+    } = parsed.settings;
+    void [_mode, _message, _banner, _ends, _lock];
     await updateSettings(rest);
     await updatePrivateSettings(parsed.priv);
   } catch (err) {
@@ -51,6 +58,22 @@ export async function saveMaintenance(on: unknown, message: unknown): Promise<Ma
   } catch (err) {
     console.error("admin: save maintenance failed", err);
     return { ok: false, message: "Something went wrong. Please try again." };
+  }
+  return { ok: true };
+}
+
+
+export type OfferResult = { ok: true } | { ok: false; message: string; errors: OfferErrors };
+
+/** Saves the Opening offer card: banner text, offer end date and price-lock end date (all optional). */
+export async function saveOffer(bannerText: unknown, endsOn: unknown, lockUntil: unknown): Promise<OfferResult> {
+  const parsed = parseOfferInput(bannerText, endsOn, lockUntil);
+  if (!parsed.ok) return { ok: false, message: "Some of the offer settings need fixing. They are marked below.", errors: parsed.errors };
+  try {
+    await updateSettings({ offerBannerText: parsed.bannerText, offerEndsOn: parsed.endsOn, priceLockUntil: parsed.lockUntil });
+  } catch (err) {
+    console.error("admin: save offer failed", err);
+    return { ok: false, message: "Something went wrong. Please try again.", errors: {} };
   }
   return { ok: true };
 }

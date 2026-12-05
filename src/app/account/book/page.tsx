@@ -136,6 +136,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     // While group sessions are off the wizard offers none, and no group sessions are generated.
     sessions: settings.groupsEnabled && children.some((c) => c.approved) ? await groupSessions(settings, now) : [],
     passes: settings.groupsEnabled ? await familyPasses(parentId, now) : [],
+    // The lock belongs to the parent's profile, so any child's family record carries it.
+    priceLock: families.find((f) => f !== null)?.priceLock ?? null,
   };
 
   return (

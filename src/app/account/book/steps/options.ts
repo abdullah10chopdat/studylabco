@@ -1,6 +1,8 @@
 import { assessmentLevel } from "@/lib/booking/level";
-import { quote } from "@/lib/booking/pricing";
+import { quote, type PriceLock } from "@/lib/booking/pricing";
 import { formatPence } from "@/lib/format";
+import { formatLongDate } from "@/lib/offer";
+import { londonDateOf } from "@/lib/time";
 import type { Level } from "@/lib/types";
 import type { SessionOption, WizardSettings, WizardType } from "../types";
 import { groupPriceText } from "./labels";
@@ -26,13 +28,18 @@ export function typeDetails(
   child: { level: Level; schoolYear: number },
   s: WizardSettings,
   levelSessions: SessionOption[],
+  lock: PriceLock | null = null,
+  today: string = londonDateOf(new Date()),
 ): Record<WizardType, string> {
   const homeVisit = s.lessonLocations.includes("home_visit");
   const lesson = (type: "assessment" | "one_to_one") => {
     const level = type === "assessment" ? assessmentLevel(child.schoolYear, child.level) : child.level;
-    const at = quote({ type, level, location: "tutor_place" }, s).totalPence;
-    const home = quote({ type, level, location: "home_visit" }, s).totalPence;
-    return `${formatPence(at)}${homeVisit ? ` (home visit ${formatPence(home)})` : ""}`;
+    // A family with an opening-offer lock sees its locked 1-to-1 price (lessons up to the until date), as quote() works it out.
+    const priced = { type, level, ...(type === "one_to_one" && lock && lock.until >= today ? { lessonDate: today, lock } : {}) };
+    const at = quote({ ...priced, location: "tutor_place" }, s);
+    const home = quote({ ...priced, location: "home_visit" }, s);
+    const note = at.lockApplied ? ` — your opening offer price, kept for lessons until ${formatLongDate(lock!.until)}` : "";
+    return `${formatPence(at.totalPence)}${homeVisit ? ` (home visit ${formatPence(home.totalPence)})` : ""}${note}`;
   };
   const groupPrice = groupPriceText(levelSessions);
   const pass = (n: 6 | 10) => formatPence(quote({ type: "pass", level: child.level, sessions: n }, s).totalPence);

@@ -40,6 +40,9 @@ export const SETTINGS: Settings = {
   groupsEnabled: true,
   maintenanceMode: false,
   maintenanceMessage: null,
+  offerBannerText: null,
+  offerEndsOn: null,
+  priceLockUntil: null,
 };
 
 const KINDS: BookingKind[] = ["assessment", "one_to_one"];

@@ -8,6 +8,7 @@ import { InfoTip } from "@/components/ui/InfoTip";
 import { loadAccountOverview } from "@/lib/booking/account-data";
 import { creditInfo } from "@/lib/booking/info";
 import { formatLondon, formatPence } from "@/lib/format";
+import { formatLongDate, lockActive } from "@/lib/offer";
 import { FALLBACK_EMAIL } from "@/lib/site";
 import { createServerClient } from "@/lib/supabase/server";
 import { BookingList, contactFrom } from "./bookings/BookingList";
@@ -42,6 +43,12 @@ export default async function AccountPage({
           <ButtonLink href="/account/book">Book a lesson</ButtonLink>
         )}
       </div>
+
+      {o.priceLock && lockActive(o.priceLock, new Date()) ? (
+        <p data-testid="price-lock" role="status" className="rounded-field bg-sky-100 px-4 py-3 font-semibold text-navy-800">
+          Opening price kept until {formatLongDate(o.priceLock.until)} for 1-to-1 lessons
+        </p>
+      ) : null}
 
       {o.owedPence > 0 ? (
         <Card tone="sky" className="flex flex-col gap-3">

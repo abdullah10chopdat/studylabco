@@ -28,6 +28,7 @@ const data: WizardData = {
   familyMessage: null,
   sessions: [],
   passes: [],
+  priceLock: null,
 };
 
 describe("booking summary", () => {
@@ -103,5 +104,39 @@ describe("groupPriceText", () => {
   test("ignores full sessions, and gives no price when none is open", () => {
     expect(groupPriceText([session(800, 0), session(1500)])).toBe("£15");
     expect(groupPriceText([])).toBeNull();
+  });
+
+  describe("with an opening-offer price lock (prices have since gone up to £30)", () => {
+    const raised = { ...data, settings: { ...data.settings, priceOneToOnePence: 3000 }, priceLock: { until: "2027-04-11", gcsePence: 2500, ks3Pence: 2000 } };
+    const book = (slot: string, d = raised) => summarise({ childId: "c1", type: "one_to_one", location: "tutor_place", slot }, d);
+
+    test("a lesson on or before the until date is priced at the locked price and says so", () => {
+      const s = book("2027-04-10T10:00:00.000Z");
+      expect(s?.totalPence).toBe(2500);
+      expect(s?.lockApplied).toBe(true);
+      // 11 April 2027 is BST: 22:30 UTC on the 10th is already the 11th in London, still covered.
+      expect(book("2027-04-11T08:00:00.000Z")?.totalPence).toBe(2500);
+    });
+    test("a lesson after the until date is priced at the new price", () => {
+      const s = book("2027-04-12T10:00:00.000Z");
+      expect(s?.totalPence).toBe(3000);
+      expect(s?.lockApplied).toBe(false);
+    });
+    test("the late cancellation fee follows the locked price", () => {
+      expect(book("2027-02-01T10:00:00.000Z")?.feePence).toBe(1250);
+    });
+    test("the home visit travel fee is added unchanged", () => {
+      const s = summarise({ childId: "c1", type: "one_to_one", location: "home_visit", homeAddress: "1 Road", postcode: "BB1 1AA", slot: "2027-02-01T10:00:00.000Z" }, raised);
+      expect(s?.totalPence).toBe(3000);
+      expect(s?.lines).toEqual([
+        { label: "1-to-1 lesson", pence: 2500 },
+        { label: "Travel fee", pence: 500 },
+      ]);
+    });
+    test("an Assessment is never discounted", () => {
+      const s = summarise({ childId: "c1", type: "assessment", location: "tutor_place", slot: "2027-02-01T10:00:00.000Z" }, raised);
+      expect(s?.totalPence).toBe(1000);
+      expect(s?.lockApplied).toBe(false);
+    });
   });
 });

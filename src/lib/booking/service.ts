@@ -8,6 +8,7 @@ import { checkEligibility } from "./eligibility";
 import { assessmentLevel } from "./level";
 import { onBookingCreated } from "./notify";
 import { normalisePostcode } from "./postcode";
+import { grantPriceLockIfEligible } from "./price-lock";
 import { quote } from "./pricing";
 import type { BookingResult } from "./results";
 
@@ -96,8 +97,15 @@ export async function createBooking(input: CreateBookingInput, opts: ServiceOpti
   if (!slots.some((s) => s.startsAt.getTime() === startsAt.getTime())) return { ok: false, reason: "slot_taken" };
   await opts.afterSlotCheck?.();
 
+  // The single price calculation: a family's opening-offer lock lowers a 1-to-1 priced for a lesson up to its until date.
   const price = quote(
-    { type: kind, level: kind === "assessment" ? assessmentLevel(family.childSchoolYear, family.childLevel) : family.childLevel, location },
+    {
+      type: kind,
+      level: kind === "assessment" ? assessmentLevel(family.childSchoolYear, family.childLevel) : family.childLevel,
+      location,
+      lessonDate: date,
+      lock: family.priceLock,
+    },
     settings,
   );
   const endsAt = new Date(startsAt.getTime() + LESSON_MS);
@@ -131,6 +139,15 @@ export async function createBooking(input: CreateBookingInput, opts: ServiceOpti
   } catch (err) {
     await db().from("bookings").delete().eq("id", bookingId);
     throw err;
+  }
+  if (kind === "assessment") {
+    // Opening offer: an Assessment booked during the offer locks the family's 1-to-1 prices. A failure here must not undo
+    // the booking (the admin can grant the lock by hand), so it is logged and the booking stands.
+    try {
+      await grantPriceLockIfEligible(parentId, settings, now);
+    } catch (err) {
+      console.error("booking: could not grant the opening-offer price lock", err);
+    }
   }
   await onBookingCreated([bookingId]);
   return { ok: true, bookingId };

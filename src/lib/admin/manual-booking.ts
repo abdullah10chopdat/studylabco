@@ -4,6 +4,7 @@ import { assessmentLevel } from "@/lib/booking/level";
 import { quote } from "@/lib/booking/pricing";
 import { normalisePostcode } from "@/lib/booking/postcode";
 import { getSettings } from "@/lib/settings";
+import { mapPriceLock, type PriceLockRow } from "@/lib/supabase/mappers";
 import { createServiceClient } from "@/lib/supabase/service";
 import { londonDateOf, londonDateTime } from "@/lib/time";
 import type { Level, LocationKind } from "@/lib/types";
@@ -56,11 +57,16 @@ export async function addManualBooking(input: ManualBookingInput, opts: OpOption
   if (!child.data) return fail("We could not find that child.");
 
   const settings = await getSettings();
+  // Priced like a parent's own booking: the family's opening-offer lock applies to a 1-to-1 (it is never granted from here).
+  const lock = await c.from("profiles").select("price_lock_until, locked_one_to_one_pence, locked_ks3_one_to_one_pence").eq("id", input.parentId).maybeSingle();
+  if (lock.error) return unexpected("load price lock", lock.error);
   const price = quote(
     {
       type: input.kind,
       level: input.kind === "assessment" ? assessmentLevel(child.data.school_year as number, child.data.level as Level) : (child.data.level as Level),
       location: input.location,
+      lessonDate: input.date,
+      lock: mapPriceLock(lock.data as PriceLockRow | null),
     },
     settings,
   );

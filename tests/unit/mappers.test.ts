@@ -44,6 +44,9 @@ const row = {
   groups_enabled: false,
   maintenance_mode: false,
   maintenance_message: null,
+  offer_banner_text: null,
+  offer_ends_on: null,
+  price_lock_until: null,
 };
 
 describe("mapSettings", () => {
@@ -82,6 +85,15 @@ describe("mapSettings", () => {
     const m = mapSettings({ ...row, maintenance_mode: true, maintenance_message: "Back soon" });
     expect([m.maintenanceMode, m.maintenanceMessage]).toEqual([true, "Back soon"]);
     expect(settingsPatchToRow({ maintenanceMode: true, maintenanceMessage: null })).toEqual({ maintenance_mode: true, maintenance_message: null });
+    // Opening offer (0018): off by default, and the three columns map both ways.
+    expect([s.offerBannerText, s.offerEndsOn, s.priceLockUntil]).toEqual([null, null, null]);
+    const o = mapSettings({ ...row, offer_banner_text: "Opening offer", offer_ends_on: "2027-01-05", price_lock_until: "2027-04-11" });
+    expect([o.offerBannerText, o.offerEndsOn, o.priceLockUntil]).toEqual(["Opening offer", "2027-01-05", "2027-04-11"]);
+    expect(settingsPatchToRow({ offerBannerText: null, offerEndsOn: "2027-01-05", priceLockUntil: null })).toEqual({
+      offer_banner_text: null,
+      offer_ends_on: "2027-01-05",
+      price_lock_until: null,
+    });
     expect(settingsPatchToRow({ lateFeePercent: 25, passValidityMonths: 3 })).toEqual({ late_fee_percent: 25, pass_validity_months: 3 });
   });
 

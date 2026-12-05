@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ApproveStudentButton, BlockToggle, CreditAdjustForm, ManualBookingForm, NoteForm, PayFromCreditButton, RecordLateCancellationButton } from "@/components/admin/FamilyControls";
+import { ApproveStudentButton, BlockToggle, CreditAdjustForm, ManualBookingForm, NoteForm, PayFromCreditButton, PriceLockControls, RecordLateCancellationButton } from "@/components/admin/FamilyControls";
 import { ResultsSection } from "@/components/admin/results/ResultsSection";
 import { PassList } from "@/components/admin/passes/PassList";
 import { Badge } from "@/components/ui/Badge";
@@ -15,6 +15,7 @@ import { loadFamily, type FamilyChild } from "@/lib/admin/queries";
 import { seatDuePence, willBeOwed } from "@/lib/booking/payment-view";
 import { childLevelLine } from "@/lib/children/summary";
 import { formatLondon, formatPence } from "@/lib/format";
+import { formatLongDate, lockActive } from "@/lib/offer";
 import { loadResultsByChild } from "@/lib/results/queries";
 import { londonDateOf } from "@/lib/time";
 
@@ -25,6 +26,12 @@ function childStatus(c: FamilyChild): { text: string; tone: "success" | "warning
   if (c.approvedAt) return { text: "Approved", tone: "success" };
   if (!c.agreement) return { text: "No agreement yet", tone: "neutral" };
   return { text: c.assessmentAttended ? "Assessment attended" : "Awaiting assessment", tone: "warning" };
+}
+
+/** Pence as the pounds text the form edits: 2500 -> "25", 2550 -> "25.50", null -> "". */
+function penceInput(p: number | null): string {
+  if (p === null) return "";
+  return p % 100 === 0 ? String(p / 100) : (p / 100).toFixed(2);
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -120,6 +127,44 @@ export default async function AdminFamilyPage({ params }: { params: Promise<{ id
           Booking access
         </h2>
         <BlockToggle parentId={f.id} blocked={f.isBlocked} reason={f.blockedReason} />
+      </section>
+
+      <section aria-labelledby="lock-h" className="flex flex-col gap-3">
+        <h2 id="lock-h" className="text-h2">
+          Opening offer price lock
+        </h2>
+        {f.priceLock ? (
+          <p data-testid="family-price-lock">
+            Locked until <strong>{formatLongDate(f.priceLock.until)}</strong>
+            {lockActive(f.priceLock, new Date()) ? "" : " (ended)"}: GCSE 1-to-1{" "}
+            {f.priceLock.gcsePence === null ? "not locked" : formatPence(f.priceLock.gcsePence)}, KS3 1-to-1{" "}
+            {f.priceLock.ks3Pence === null ? "not locked" : formatPence(f.priceLock.ks3Pence)}. They pay the lower of this and the current price.
+          </p>
+        ) : (
+          <p data-testid="family-price-lock">No price lock. It is granted automatically when they book an Assessment Lesson during the opening offer, or you can grant one here.</p>
+        )}
+        <details className="rounded-field border border-sky-200 p-3" open={false}>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-display font-semibold">
+            {f.priceLock ? "Change or remove the price lock" : "Grant a price lock"}
+          </summary>
+          <div className="pt-3">
+            <PriceLockControls
+              // Remount when the lock changes, so the fields start from the saved lock (or from Settings once it is removed).
+              key={f.priceLock ? `${f.priceLock.until}/${f.priceLock.gcsePence}/${f.priceLock.ks3Pence}` : "none"}
+              parentId={f.id}
+              hasLock={f.priceLock !== null}
+              initial={
+                f.priceLock
+                  ? { until: f.priceLock.until, gcse: penceInput(f.priceLock.gcsePence), ks3: penceInput(f.priceLock.ks3Pence) }
+                  : {
+                      until: f.settings.priceLockUntil ?? "",
+                      gcse: penceInput(f.settings.priceOneToOnePence),
+                      ks3: penceInput(f.settings.priceKs3OneToOnePence),
+                    }
+              }
+            />
+          </div>
+        </details>
       </section>
 
       <section aria-labelledby="children-h" className="flex flex-col gap-4">

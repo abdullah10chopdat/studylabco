@@ -1,9 +1,10 @@
 import "server-only";
 import { childLevelLine } from "@/lib/children/summary";
 import { getPrivateSettings, getSettings } from "@/lib/settings";
-import { mapBooking, mapPass, type BookingRow, type PassRow } from "@/lib/supabase/mappers";
+import { mapBooking, mapPass, mapPriceLock, type BookingRow, type PassRow, type PriceLockRow } from "@/lib/supabase/mappers";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Booking, Level, Pass, Settings } from "@/lib/types";
+import type { PriceLock } from "./pricing";
 import { cancellationDecision, parentCanCancelOnline } from "./cancellation";
 import { amountOwedPence, creditBalancePence } from "./owed";
 import { passCardText, passInCoolingOff, passRemaining, passUsable } from "./pass";
@@ -79,6 +80,8 @@ export interface AccountOverview {
   passMinNoticeDays: number;
   /** Group sessions switched on in Settings; off, "Book a session" is not offered on passes. */
   groupsEnabled: boolean;
+  /** The family's opening-offer price lock, or null. The account home says so while it still covers lessons. */
+  priceLock: PriceLock | null;
 }
 
 const KIND_TITLE = { assessment: "Assessment Lesson", one_to_one: "1-to-1 lesson", group: "Group session" } as const;
@@ -90,7 +93,7 @@ const KIND_TITLE = { assessment: "Assessment Lesson", one_to_one: "1-to-1 lesson
 export async function loadAccountOverview(parentId: string, now: Date = new Date()): Promise<AccountOverview> {
   const c = createServiceClient();
   const [profile, bookings, children, settings, credit, passRows] = await Promise.all([
-    c.from("profiles").select("is_blocked").eq("id", parentId).single(),
+    c.from("profiles").select("is_blocked, price_lock_until, locked_one_to_one_pence, locked_ks3_one_to_one_pence").eq("id", parentId).single(),
     c.from("bookings").select("*").eq("parent_id", parentId).order("starts_at"),
     c.from("children").select("id, first_name, last_name, school_year, level, exam_board, tier, agreements(id), student_status(approved_at)").eq("parent_id", parentId).order("created_at"),
     getSettings(),
@@ -208,6 +211,7 @@ export async function loadAccountOverview(parentId: string, now: Date = new Date
     passValidityMonths: settings.passValidityMonths,
     passMinNoticeDays: settings.passMinNoticeDays,
     groupsEnabled: settings.groupsEnabled,
+    priceLock: mapPriceLock(profile.data as unknown as PriceLockRow),
   };
 }
 

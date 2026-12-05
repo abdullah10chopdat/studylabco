@@ -4,6 +4,7 @@ import type { Interval } from "@/lib/calendar/slots";
 import { POLICY_VERSION } from "@/lib/policy";
 import { getSettings } from "@/lib/settings";
 import {
+  mapPriceLock,
   mapAvailabilityRule,
   mapBlockedRule,
   mapBlockedTime,
@@ -15,6 +16,7 @@ import {
   type BlockedTimeRow,
   type BookingRow,
   type GroupSessionRow,
+  type PriceLockRow,
   type TermPeriodRow,
 } from "@/lib/supabase/mappers";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -30,6 +32,7 @@ import type {
   TermPeriod,
 } from "@/lib/types";
 import { amountOwedPence } from "./owed";
+import type { PriceLock } from "./pricing";
 import type { BookingFailure } from "./results";
 
 /** Shared by the booking services: a fixed `now` and a race hook for tests. */
@@ -72,6 +75,8 @@ export interface Family {
   assessmentBooked: boolean;
   childLevel: Level;
   childSchoolYear: number;
+  /** The family's opening-offer price lock (profiles), or null. Only 1-to-1 prices read it (see quote). */
+  priceLock: PriceLock | null;
 }
 
 /** Loads the family for `childId`, or null when the child is not this parent's. */
@@ -87,7 +92,7 @@ export async function loadFamily(parentId: string, childId: string, now: Date): 
 
   const [settings, profile, bookings, agreement, status] = await Promise.all([
     getSettings(),
-    c.from("profiles").select("is_blocked").eq("id", parentId).single(),
+    c.from("profiles").select("is_blocked, price_lock_until, locked_one_to_one_pence, locked_ks3_one_to_one_pence").eq("id", parentId).single(),
     c.from("bookings").select("*").eq("parent_id", parentId),
     c.from("agreements").select("id").eq("child_id", childId).maybeSingle(),
     c.from("student_status").select("approved_at").eq("child_id", childId).maybeSingle(),
@@ -104,6 +109,7 @@ export async function loadFamily(parentId: string, childId: string, now: Date): 
     childLevel: child.data.level as Level,
     childSchoolYear: child.data.school_year as number,
     isBlocked: profile.data.is_blocked as boolean,
+    priceLock: mapPriceLock(profile.data as unknown as PriceLockRow),
     owedPence: amountOwedPence(mine, [], now, settings.lateFeePercent),
     hasAgreement: agreement.data !== null,
     approved: Boolean(status.data?.approved_at),

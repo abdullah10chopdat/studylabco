@@ -67,6 +67,11 @@ export function ReviewStep({ summary, settings }: { summary: Summary; settings: 
               {summary.lines.map((l) => (
                 <li key={l.label}>
                   {l.label}: {formatPence(l.pence)}
+                  {summary.lockApplied && l.label !== "Travel fee" ? (
+                    <span data-testid="opening-offer-price" className="ml-2 rounded-full bg-sky-100 px-2.5 py-0.5 text-small font-semibold text-navy-700">
+                      Opening offer price
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

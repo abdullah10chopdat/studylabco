@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-guard";
 import { adjustCredit as adjust, refundCredit as refund } from "@/lib/admin/credit-ops";
-import { addNote as note, approveStudent as approve, setBlocked as block } from "@/lib/admin/family-ops";
+import { addNote as note, approveStudent as approve, removePriceLock as removeLock, setBlocked as block, setPriceLock as setLock } from "@/lib/admin/family-ops";
 import { addManualBooking as addBooking, type ManualBookingInput, type ManualBookingResult } from "@/lib/admin/manual-booking";
 import { fail, type AdminResult } from "@/lib/admin/result";
 import { poundsToPence } from "@/lib/admin/settings-validation";
@@ -73,4 +73,17 @@ export async function refundFamilyCredit(parentId: string, amount: string, metho
   const pence = typeof amount === "string" ? poundsToPence(amount) : null;
   if (pence === null || pence <= 0) return fail(AMOUNT_BAD);
   return done(await refund(parentId, pence, method === "cash" ? "cash" : "bank_transfer"));
+}
+
+/** Grants or changes a family's opening-offer price lock (also the manual grant, prefilled from Settings). */
+export async function setFamilyPriceLock(parentId: string, until: string, gcsePounds: string, ks3Pounds: string): Promise<AdminResult> {
+  await requireAdmin();
+  if (!isId(parentId)) return fail(BAD);
+  return done(await setLock(parentId, { until: str(until, 10), gcsePounds: str(gcsePounds, 9), ks3Pounds: str(ks3Pounds, 9) }));
+}
+
+export async function removeFamilyPriceLock(parentId: string): Promise<AdminResult> {
+  await requireAdmin();
+  if (!isId(parentId)) return fail(BAD);
+  return done(await removeLock(parentId));
 }

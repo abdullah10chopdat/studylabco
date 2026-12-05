@@ -1,7 +1,8 @@
 import "server-only";
 import { amountOwedPence, creditBalancePence, isFlagged } from "@/lib/booking/owed";
 import { getSettings } from "@/lib/settings";
-import { mapBooking, type BookingRow } from "@/lib/supabase/mappers";
+import type { PriceLock } from "@/lib/booking/pricing";
+import { mapBooking, mapPriceLock, type BookingRow, type PriceLockRow } from "@/lib/supabase/mappers";
 import { createServiceClient } from "@/lib/supabase/service";
 import { addDays, londonDateOf, londonDateTime } from "@/lib/time";
 import type { Booking, LedgerEntry, Level, Settings } from "@/lib/types";
@@ -386,17 +387,19 @@ export interface FamilyDetail {
   creditPence: number;
   flagCount: number;
   flagged: boolean;
+  /** The family's opening-offer price lock, or null. */
+  priceLock: PriceLock | null;
   settings: Settings;
 }
 
 export async function loadFamily(parentId: string, now: Date = new Date()): Promise<FamilyDetail | null> {
   const c = db();
-  const prof = await c.from("profiles").select("id, created_at, full_name, email, phone, role, is_blocked, blocked_reason").eq("id", parentId).maybeSingle();
+  const prof = await c.from("profiles").select("id, created_at, full_name, email, phone, role, is_blocked, blocked_reason, price_lock_until, locked_one_to_one_pence, locked_ks3_one_to_one_pence").eq("id", parentId).maybeSingle();
   if (prof.error) {
     if (prof.error.code === "22P02") return null; // not a uuid
     throw new Error(`Could not load family: ${prof.error.message}`);
   }
-  const p = prof.data as (ProfileLite & { created_at: string; role: string; blocked_reason: string | null }) | null;
+  const p = prof.data as (ProfileLite & PriceLockRow & { created_at: string; role: string; blocked_reason: string | null }) | null;
   if (!p || p.role !== "parent") return null;
 
   const [settings, kidsRes, bookingsRes, creditRes] = await Promise.all([
@@ -470,6 +473,7 @@ export async function loadFamily(parentId: string, now: Date = new Date()): Prom
     ),
     flagCount: bookings.filter((b) => (b.status === "late_cancelled" || b.status === "no_show") && b.startsAt.getTime() >= since).length,
     flagged: isFlagged(bookings, now, settings.flagThreshold),
+    priceLock: mapPriceLock(p),
     settings,
   };
 }

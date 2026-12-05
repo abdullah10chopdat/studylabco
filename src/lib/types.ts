@@ -67,6 +67,12 @@ export interface Settings {
   maintenanceMode: boolean;
   /** Shown on the maintenance page; null uses the standard wording. At most 300 characters. */
   maintenanceMessage: string | null;
+  /** The opening-offer banner text (at most 160 characters); null = no banner. */
+  offerBannerText: string | null;
+  /** The last day (London date, YYYY-MM-DD) the banner shows; null = no banner. */
+  offerEndsOn: string | null;
+  /** The last lesson date (London date) a family price lock covers; null = new families are not locked. */
+  priceLockUntil: string | null;
 }
 
 export interface Child {

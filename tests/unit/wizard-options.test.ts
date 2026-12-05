@@ -74,3 +74,20 @@ describe("with group sessions switched off", () => {
     expect(approvedTypes("GCSE", true)).toEqual(["one_to_one", "group", "sunday_bundle", "pass"]);
   });
 });
+
+describe("the 1-to-1 card for a family with an opening-offer lock", () => {
+  const raised = { ...settings, priceOneToOnePence: 3000, priceKs3OneToOnePence: 2500 };
+  const lock = { until: "2027-04-11", gcsePence: 2500, ks3Pence: 2000 };
+  it("shows the locked price and until when it is kept", () => {
+    const d = typeDetails({ level: "GCSE", schoolYear: 10 }, raised, [], lock, "2027-02-01");
+    expect(d.one_to_one).toBe("60 minutes, £25 (home visit £30) — your opening offer price, kept for lessons until 11 April 2027.");
+    expect(typeDetails({ level: "KS3", schoolYear: 8 }, raised, [], lock, "2027-02-01").one_to_one).toContain("£20 (home visit £25)");
+  });
+  it("shows the new price once the lock has run out, and without a lock", () => {
+    expect(typeDetails({ level: "GCSE", schoolYear: 10 }, raised, [], lock, "2027-04-12").one_to_one).toBe("60 minutes, £30 (home visit £35).");
+    expect(typeDetails({ level: "GCSE", schoolYear: 10 }, raised, [], null, "2027-02-01").one_to_one).toBe("60 minutes, £30 (home visit £35).");
+  });
+  it("never touches the Assessment price", () => {
+    expect(typeDetails({ level: "GCSE", schoolYear: 10 }, raised, [], lock, "2027-02-01").assessment).toContain("£10 (home visit £15).");
+  });
+});

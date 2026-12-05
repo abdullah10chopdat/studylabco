@@ -4,6 +4,7 @@
 // `mapX(row: XRow): X` using `toDate`/`toDateOrNull` for timestamptz columns
 // (date-only and time columns stay strings), and for tables that get written
 // add `xPatchToRow` built on `patchToRow` with an explicit column map.
+import type { PriceLock } from "@/lib/booking/pricing";
 import type {
   AvailabilityRule,
   BlockedRule,
@@ -86,6 +87,10 @@ export interface SettingsRow {
   /** Added in 0017. */
   maintenance_mode: boolean;
   maintenance_message: string | null;
+  /** Added in 0018. */
+  offer_banner_text: string | null;
+  offer_ends_on: string | null;
+  price_lock_until: string | null;
 }
 
 /** Seed defaults (pence), used when a settings row predates a key (Ruling R4). */
@@ -132,6 +137,9 @@ export function mapSettings(row: SettingsRow): Settings {
     groupsEnabled: row.groups_enabled === true,
     maintenanceMode: row.maintenance_mode === true,
     maintenanceMessage: row.maintenance_message ?? null,
+    offerBannerText: row.offer_banner_text ?? null,
+    offerEndsOn: row.offer_ends_on ?? null,
+    priceLockUntil: row.price_lock_until ?? null,
   };
 }
 
@@ -165,6 +173,9 @@ const SETTINGS_COLUMNS: { [K in keyof Settings]: string } = {
   groupsEnabled: "groups_enabled",
   maintenanceMode: "maintenance_mode",
   maintenanceMessage: "maintenance_message",
+  offerBannerText: "offer_banner_text",
+  offerEndsOn: "offer_ends_on",
+  priceLockUntil: "price_lock_until",
 };
 
 export function settingsPatchToRow(patch: Partial<Settings>): Record<string, unknown> {
@@ -494,4 +505,17 @@ export function mapPass(row: PassRow): Pass {
     paidAt: toDateOrNull(row.paid_at),
     expiresAt: toDateOrNull(row.expires_at),
   };
+}
+
+/** The columns of profiles that hold a family's opening-offer price lock (added in 0018). */
+export interface PriceLockRow {
+  price_lock_until: string | null;
+  locked_one_to_one_pence: number | null;
+  locked_ks3_one_to_one_pence: number | null;
+}
+
+/** A family's price lock, or null when they have none (no until date). */
+export function mapPriceLock(row: PriceLockRow | null | undefined): PriceLock | null {
+  if (!row?.price_lock_until) return null;
+  return { until: row.price_lock_until, gcsePence: row.locked_one_to_one_pence ?? null, ks3Pence: row.locked_ks3_one_to_one_pence ?? null };
 }

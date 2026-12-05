@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseSettingsInput, poundsToPence, settingsToFormInput, type SettingsFormInput } from "@/lib/admin/settings-validation";
+import { parseOfferInput, parseSettingsInput, poundsToPence, settingsToFormInput, type SettingsFormInput } from "@/lib/admin/settings-validation";
 import type { PrivateSettings } from "@/lib/types";
 import { SETTINGS } from "./fixtures";
 
@@ -64,6 +64,54 @@ describe("maintenance mode", () => {
     const res = parseSettingsInput({ ...base(), maintenanceMessage: "a".repeat(301) });
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.errors.maintenanceMessage).toMatch(/300/);
+  });
+});
+
+describe("opening offer", () => {
+  test("round-trips the three fields through the form", () => {
+    const form = settingsToFormInput(
+      { ...settings(), offerBannerText: "Opening offer", offerEndsOn: "2027-01-05", priceLockUntil: "2027-04-11" },
+      privateSettings(),
+    );
+    expect([form.offerBannerText, form.offerEndsOn, form.priceLockUntil]).toEqual(["Opening offer", "2027-01-05", "2027-04-11"]);
+    const res = parseSettingsInput(form);
+    expect(res.ok && [res.settings.offerBannerText, res.settings.offerEndsOn, res.settings.priceLockUntil]).toEqual([
+      "Opening offer",
+      "2027-01-05",
+      "2027-04-11",
+    ]);
+  });
+  test("empty fields are stored as null", () => {
+    const res = parseOfferInput(" ", "", "");
+    expect(res).toEqual({ ok: true, bannerText: null, endsOn: null, lockUntil: null });
+  });
+  test("the banner text may be 160 characters but not 161", () => {
+    expect(parseOfferInput("a".repeat(160), "2027-01-05", "2027-04-11").ok).toBe(true);
+    const res = parseOfferInput("a".repeat(161), "2027-01-05", "2027-04-11");
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.errors.bannerText).toMatch(/160/);
+    const form = parseSettingsInput({ ...base(), offerBannerText: "a".repeat(161) });
+    expect(form.ok).toBe(false);
+  });
+  test("both dates must be real dates", () => {
+    const a = parseOfferInput("Offer", "2027-02-30", "");
+    expect(a.ok === false && a.errors.endsOn).toMatch(/date/i);
+    const b = parseOfferInput("Offer", "2027-01-05", "next Easter");
+    expect(b.ok === false && b.errors.lockUntil).toMatch(/date/i);
+    expect(parseSettingsInput({ ...base(), offerEndsOn: "05/01/2027" }).ok).toBe(false);
+  });
+  test("the lock end date must be on or after the offer end date", () => {
+    expect(parseOfferInput("Offer", "2027-01-05", "2027-01-05").ok).toBe(true);
+    expect(parseOfferInput("Offer", "2027-01-05", "2027-04-11").ok).toBe(true);
+    const res = parseOfferInput("Offer", "2027-01-05", "2027-01-04");
+    expect(res.ok === false && res.errors.lockUntil).toMatch(/on or after/i);
+    expect(parseSettingsInput({ ...base(), offerEndsOn: "2027-01-05", priceLockUntil: "2027-01-04" }).ok).toBe(false);
+  });
+  test("a lock end date alone is fine (no banner, families still get locked)", () => {
+    expect(parseOfferInput(null, "", "2027-04-11")).toEqual({ ok: true, bannerText: null, endsOn: null, lockUntil: "2027-04-11" });
+  });
+  test("non-string input is treated as empty", () => {
+    expect(parseOfferInput(undefined, 5, {})).toEqual({ ok: true, bannerText: null, endsOn: null, lockUntil: null });
   });
 });
 

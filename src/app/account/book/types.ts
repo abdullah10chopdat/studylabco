@@ -1,3 +1,4 @@
+import type { PriceLock } from "@/lib/booking/pricing";
 import type { GroupProduct, Level, LocationKind, PassPrices, PassSessions, PassStatus } from "@/lib/types";
 
 /** What the parent is booking: a lesson or session, buying a group pass, or a session with a pass. */
@@ -82,6 +83,8 @@ export interface WizardData {
   sessions: SessionOption[];
   /** The family's group passes that are awaiting payment or usable. */
   passes: WizardPass[];
+  /** The family's opening-offer price lock (null when none): 1-to-1 lessons on or before its until date are priced with it. */
+  priceLock: PriceLock | null;
 }
 
 /** Everything chosen so far. */

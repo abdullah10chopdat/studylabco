@@ -5,9 +5,11 @@ import { requireAdmin } from "@/lib/admin-guard";
 import {
   regenerateFeedToken as regenerate,
   saveMaintenance as saveMaint,
+  saveOffer as saveOfferOp,
   saveSettings as save,
   type FeedTokenResult,
   type MaintenanceResult,
+  type OfferResult,
   type SaveSettingsResult,
 } from "@/lib/admin/settings-ops";
 import type { SettingsFormInput } from "@/lib/admin/settings-validation";
@@ -33,6 +35,14 @@ export async function regenerateFeedToken(): Promise<FeedTokenResult> {
 export async function setMaintenance(on: boolean, message: string): Promise<MaintenanceResult> {
   await requireAdmin();
   const res = await saveMaint(on, message);
+  if (res.ok) revalidatePath("/", "layout");
+  return res;
+}
+
+/** The Opening offer card: banner text, offer end date and price-lock end date. The banner is on every page, so refresh it all. */
+export async function setOffer(bannerText: string, endsOn: string, lockUntil: string): Promise<OfferResult> {
+  await requireAdmin();
+  const res = await saveOfferOp(bannerText, endsOn, lockUntil);
   if (res.ok) revalidatePath("/", "layout");
   return res;
 }

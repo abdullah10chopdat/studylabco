@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { payFromCredit, recordLateCancellation } from "@/app/admin/(secure)/bookings/actions";
-import { addManualBooking, addNote, adjustFamilyCredit, approveStudent, refundFamilyCredit, setBlocked } from "@/app/admin/(secure)/families/actions";
+import { addManualBooking, addNote, adjustFamilyCredit, approveStudent, refundFamilyCredit, removeFamilyPriceLock, setBlocked, setFamilyPriceLock } from "@/app/admin/(secure)/families/actions";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
@@ -225,6 +225,53 @@ export function CreditAdjustForm({ parentId, balanceLabel }: { parentId: string;
         <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => refundFamilyCredit(parentId, amount, method), clear)}>
           Refund credit
         </Button>
+      </div>
+      <ActionError message={error} />
+    </form>
+  );
+}
+
+/**
+ * A family's opening-offer price lock: the last lesson date and the two locked 1-to-1 prices. Without a lock the fields
+ * start from today's Settings ("Grant a price lock"); with one they show it ("Save changes", "Remove the lock").
+ */
+export function PriceLockControls({
+  parentId,
+  initial,
+  hasLock,
+}: {
+  parentId: string;
+  initial: { until: string; gcse: string; ks3: string };
+  hasLock: boolean;
+}) {
+  const { run, pending, error } = useAdminAction();
+  const [until, setUntil] = useState(initial.until);
+  const [gcse, setGcse] = useState(initial.gcse);
+  const [ks3, setKs3] = useState(initial.ks3);
+  const [saved, setSaved] = useState(false);
+  return (
+    <form
+      aria-label="Price lock"
+      className="flex max-w-prose flex-col items-start gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(false);
+        run(() => setFamilyPriceLock(parentId, until, gcse, ks3), () => setSaved(true));
+      }}
+    >
+      <Field label="Last lesson date covered" type="date" value={until} onChange={(e) => setUntil(e.target.value)} required />
+      <Field label="GCSE 1-to-1 price (£)" inputMode="decimal" value={gcse} onChange={(e) => setGcse(e.target.value)} maxLength={9} />
+      <Field label="KS3 1-to-1 price (£)" inputMode="decimal" value={ks3} onChange={(e) => setKs3(e.target.value)} maxLength={9} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {hasLock ? "Save price lock" : "Grant price lock"}
+        </Button>
+        {hasLock ? (
+          <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => removeFamilyPriceLock(parentId))}>
+            Remove price lock
+          </Button>
+        ) : null}
+        {saved && !error ? <p role="status">Price lock saved.</p> : null}
       </div>
       <ActionError message={error} />
     </form>

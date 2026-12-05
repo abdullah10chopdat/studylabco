@@ -1,6 +1,8 @@
 import "server-only";
+import { isIsoDate } from "@/lib/offer";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fail, OK, unexpected, type AdminResult, type OpOptions } from "./result";
+import { poundsToPence } from "./settings-validation";
+import { fail, OK, unexpected, type AdminResult, type Failure, type OpOptions } from "./result";
 
 const db = () => createServiceClient();
 const MAX_NOTE = 4000;
@@ -62,4 +64,45 @@ export async function addNote(childId: string, body: string): Promise<AdminResul
   const res = await db().from("tutor_notes").insert({ child_id: childId, body: text });
   if (res.error) return res.error.code === "23503" || res.error.code === "22P02" ? fail("We could not find that child.") : unexpected("add note", res.error);
   return OK;
+}
+
+/**
+ * Sets or changes a family's opening-offer price lock: the last lesson date it covers and the locked GCSE and KS3
+ * 1-to-1 prices (in pounds, as typed; empty = no lock on that level, so the current price applies). Also used to
+ * grant a lock by hand.
+ */
+export async function setPriceLock(parentId: string, input: { until: string; gcsePounds: string; ks3Pounds: string }): Promise<AdminResult> {
+  const until = typeof input?.until === "string" ? input.until.trim() : "";
+  if (!isIsoDate(until)) return fail("Enter a real date for the last lesson the locked prices cover.");
+  const price = (v: unknown, label: string): { pence: number | null } | Failure => {
+    const t = typeof v === "string" ? v.trim() : "";
+    if (t === "") return { pence: null };
+    const p = poundsToPence(t);
+    return p === null ? fail(`${label} must be an amount in pounds, like 25 or 25.50.`) : { pence: p };
+  };
+  const gcse = price(input.gcsePounds, "The GCSE 1-to-1 price");
+  if ("ok" in gcse) return gcse;
+  const ks3 = price(input.ks3Pounds, "The KS3 1-to-1 price");
+  if ("ok" in ks3) return ks3;
+
+  const profile = await db().from("profiles").select("id, role").eq("id", parentId).maybeSingle();
+  if (profile.error) return profile.error.code === "22P02" ? fail("We could not find that family.") : unexpected("load profile", profile.error);
+  if (!profile.data || profile.data.role !== "parent") return fail("We could not find that family.");
+  const res = await db()
+    .from("profiles")
+    .update({ price_lock_until: until, locked_one_to_one_pence: gcse.pence, locked_ks3_one_to_one_pence: ks3.pence })
+    .eq("id", parentId);
+  return res.error ? unexpected("set price lock", res.error) : OK;
+}
+
+/** Removes a family's price lock: their 1-to-1 lessons are priced at the current prices again. */
+export async function removePriceLock(parentId: string): Promise<AdminResult> {
+  const res = await db()
+    .from("profiles")
+    .update({ price_lock_until: null, locked_one_to_one_pence: null, locked_ks3_one_to_one_pence: null })
+    .eq("id", parentId)
+    .eq("role", "parent")
+    .select("id");
+  if (res.error) return res.error.code === "22P02" ? fail("We could not find that family.") : unexpected("remove price lock", res.error);
+  return res.data?.length ? OK : fail("We could not find that family.");
 }

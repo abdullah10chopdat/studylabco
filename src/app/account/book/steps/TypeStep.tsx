@@ -4,6 +4,7 @@ import Link from "next/link";
 import { IneligibleMessage } from "@/lib/booking/eligibility";
 import { typeInfo } from "@/lib/booking/info";
 import type { ChildOption, SessionOption, WizardSettings, WizardType } from "../types";
+import type { PriceLock } from "@/lib/booking/pricing";
 import { approvedTypes, typeDetails } from "./options";
 import { Choice, ChoiceList, StepHeading, TYPE_LABEL } from "./shared";
 
@@ -11,6 +12,7 @@ export function TypeStep({
   child,
   settings,
   sessions,
+  priceLock = null,
   familyMessage,
   onSelect,
 }: {
@@ -18,10 +20,12 @@ export function TypeStep({
   settings: WizardSettings;
   /** Open group sessions at the child's level: each has its own price, so the group card quotes the lowest. */
   sessions: SessionOption[];
+  /** The family's opening-offer price lock, so the 1-to-1 card shows the price they will pay. */
+  priceLock?: PriceLock | null;
   familyMessage: string | null;
   onSelect: (t: WizardType) => void;
 }) {
-  const d = typeDetails(child, settings, sessions);
+  const d = typeDetails(child, settings, sessions, priceLock);
   let notice: React.ReactNode = null;
   let types: WizardType[] = [];
   if (familyMessage) notice = familyMessage;
